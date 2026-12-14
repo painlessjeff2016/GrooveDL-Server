@@ -1,3 +1,24 @@
-fn main() {
-    println!("Hello, world!");
+use axum::{extract::State, http::StatusCode, routing::get, Json, Router};
+use sqlx::{sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions}, SqlitePool};
+use std::{env, str::FromStr};
+
+async fn health(State(db): State<SqlitePool>) -> (StatusCode, Json<serde_json::Value>) {
+    let ok = sqlx::query("SELECT 1").execute(&db).await.is_ok();
+    (if ok { StatusCode::OK } else { StatusCode::SERVICE_UNAVAILABLE },
+     Json(serde_json::json!({"status": if ok {"ok"} else {"unavailable"}, "version": env!("CARGO_PKG_VERSION")})))
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let url = env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://groovedl.db".into());
+    let options = SqliteConnectOptions::from_str(&url)?
+        .create_if_missing(true).foreign_keys(true).journal_mode(SqliteJournalMode::Wal);
+    let db = SqlitePoolOptions::new().max_connections(5).connect_with(options).await?;
+    sqlx::migrate!().run(&db).await?;
+    let app = Router::new().route("/health", get(health)).with_state(db);
+    let bind = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8787".into());
+    let listener = tokio::net::TcpListener::bind(&bind).await?;
+    println!("GrooveDL Server listening on {bind}");
+    axum::serve(listener, app).await?;
+    Ok(())
 }
