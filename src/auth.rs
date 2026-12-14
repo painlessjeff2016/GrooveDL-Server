@@ -86,7 +86,7 @@ async fn login(State(db):State<SqlitePool>, Json(c):Json<Credentials>) -> Reply 
     let mut conn=db.acquire().await.map_err(internal)?;
     session(&mut conn,&user,&c.device).await
 }
-async fn identity(db:&SqlitePool, headers:&HeaderMap)->Result<(String,String,String,String),StatusCode> {
+pub(crate) async fn identity(db:&SqlitePool, headers:&HeaderMap)->Result<(String,String,String,String),StatusCode> {
     let token=headers.get("authorization").and_then(|v|v.to_str().ok()).and_then(|v|v.strip_prefix("Bearer ")).ok_or(StatusCode::UNAUTHORIZED)?;
     sqlx::query_as("SELECT u.id,u.username,u.role,d.id FROM users u JOIN devices d ON d.user_id=u.id WHERE d.token_hash=? AND d.revoked_at IS NULL")
         .bind(digest(token)).fetch_optional(db).await.map_err(internal)?.ok_or(StatusCode::UNAUTHORIZED)
