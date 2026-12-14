@@ -7,6 +7,8 @@ use sha2::{Sha256, Digest};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
+use axum::{response::{IntoResponse,Response}, http::header};
+
 type Reply = Result<Json<Value>, StatusCode>;
 fn internal<E>(_: E) -> StatusCode { StatusCode::INTERNAL_SERVER_ERROR }
 fn id() -> String { Uuid::new_v4().to_string() }
@@ -86,10 +88,53 @@ async fn login(State(db):State<SqlitePool>, Json(c):Json<Credentials>) -> Reply 
     let mut conn=db.acquire().await.map_err(internal)?;
     session(&mut conn,&user,&c.device).await
 }
+fn browser_request(headers:&HeaderMap)->bool {
+    headers.get("x-groovedl-web").and_then(|v|v.to_str().ok())==Some("1")
+    && headers.get("sec-fetch-site").and_then(|v|v.to_str().ok()).map(|s|s=="same-origin").unwrap_or(true)
+}
+fn cookie_token(headers:&HeaderMap)->Option<&str>{
+    headers.get(header::COOKIE)?.to_str().ok()?.split(';').find_map(|s|s.trim().strip_prefix("groovedl_session="))
+}
 pub(crate) async fn identity(db:&SqlitePool, headers:&HeaderMap)->Result<(String,String,String,String),StatusCode> {
-    let token=headers.get("authorization").and_then(|v|v.to_str().ok()).and_then(|v|v.strip_prefix("Bearer ")).ok_or(StatusCode::UNAUTHORIZED)?;
-    sqlx::query_as("SELECT u.id,u.username,u.role,d.id FROM users u JOIN devices d ON d.user_id=u.id WHERE d.token_hash=? AND d.revoked_at IS NULL")
-        .bind(digest(token)).fetch_optional(db).await.map_err(internal)?.ok_or(StatusCode::UNAUTHORIZED)
+    let (token,kind)=if let Some(value)=headers.get(header::AUTHORIZATION){
+        (value.to_str().ok().and_then(|v|v.strip_prefix("Bearer ")).ok_or(StatusCode::UNAUTHORIZED)?,"app")
+    }else{
+        if !browser_request(headers){return Err(StatusCode::UNAUTHORIZED);}
+        (cookie_token(headers).ok_or(StatusCode::UNAUTHORIZED)?,"browser")
+    };
+    let row: (String,String,String,String)=sqlx::query_as("SELECT u.id,u.username,u.role,d.id FROM users u JOIN devices d ON d.user_id=u.id WHERE d.token_hash=? AND d.session_kind=? AND d.revoked_at IS NULL AND (d.expires_at IS NULL OR d.expires_at>unixepoch())")
+        .bind(digest(token)).bind(kind).fetch_optional(db).await.map_err(internal)?.ok_or(StatusCode::UNAUTHORIZED)?;
+    sqlx::query("UPDATE devices SET last_seen_at=CURRENT_TIMESTAMP WHERE id=? AND (last_seen_at IS NULL OR last_seen_at<datetime('now','-60 seconds'))").bind(&row.3).execute(db).await.map_err(internal)?;
+    Ok(row)
+}
+fn cookie(value:&str,age:u32)->String{
+    let secure=if std::env::var("GROOVEDL_COOKIE_SECURE").as_deref()==Ok("false"){""}else{"; Secure"};
+    format!("groovedl_session={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}")
+}
+async fn browser_session(db:&SqlitePool,reply:Json<Value>)->Result<Response,StatusCode>{
+    let device=reply.0["device_id"].as_str().ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    let token=reply.0["token"].as_str().ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    sqlx::query("UPDATE devices SET session_kind='browser',expires_at=unixepoch()+604800,last_seen_at=CURRENT_TIMESTAMP WHERE id=?").bind(device).execute(db).await.map_err(internal)?;
+    Ok(([(header::SET_COOKIE,cookie(token,604800)),(header::CACHE_CONTROL,"no-store".into())],Json(json!({"device_id":device,"user_id":reply.0["user_id"]}))).into_response())
+}
+async fn web_login(State(db):State<SqlitePool>,headers:HeaderMap,Json(mut c):Json<Credentials>)->Result<Response,StatusCode>{
+    if !browser_request(&headers){return Err(StatusCode::FORBIDDEN);}
+    c.device="Web dashboard".into();
+    let reply=login(State(db.clone()),Json(c)).await?;
+    browser_session(&db,reply).await
+}
+async fn web_register(State(db):State<SqlitePool>,headers:HeaderMap,Json(mut c):Json<Credentials>)->Result<Response,StatusCode>{
+    if !browser_request(&headers){return Err(StatusCode::FORBIDDEN);}
+    c.device="Web dashboard".into();
+    let reply=register(State(db.clone()),Json(c)).await?;
+    browser_session(&db,reply).await
+}
+async fn web_logout(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Response,StatusCode>{
+    if !browser_request(&headers){return Err(StatusCode::FORBIDDEN);}
+    if let Some(token)=cookie_token(&headers){
+        sqlx::query("UPDATE devices SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=? AND session_kind='browser' AND revoked_at IS NULL").bind(digest(token)).execute(&db).await.map_err(internal)?;
+    }
+    Ok(([(header::SET_COOKIE,cookie("",0)),(header::CACHE_CONTROL,"no-store".into())],Json(json!({"status":"revoked"}))).into_response())
 }
 async fn me(State(db):State<SqlitePool>,headers:HeaderMap)->Reply {
     let (id,username,role,device_id)=identity(&db,&headers).await?;
@@ -105,9 +150,19 @@ async fn invite(State(db):State<SqlitePool>,headers:HeaderMap)->Reply {
 }
 async fn devices(State(db):State<SqlitePool>,headers:HeaderMap)->Reply {
     let (user,_,_,_)=identity(&db,&headers).await?;
-    let rows=sqlx::query_as::<_,(String,String,String,Option<String>)>("SELECT id,name,created_at,revoked_at FROM devices WHERE user_id=? ORDER BY created_at")
+    let rows=sqlx::query_as::<_,(String,String,String,Option<String>,String,Option<String>,Option<i64>,bool)>("SELECT id,name,created_at,revoked_at,session_kind,last_seen_at,expires_at,(expires_at IS NOT NULL AND expires_at<=unixepoch()) FROM devices WHERE user_id=? ORDER BY created_at DESC")
         .bind(user).fetch_all(&db).await.map_err(internal)?;
-    Ok(Json(json!(rows.into_iter().map(|(id,name,created_at,revoked_at)|json!({"id":id,"name":name,"created_at":created_at,"revoked_at":revoked_at})).collect::<Vec<_>>())))
+    Ok(Json(json!(rows.into_iter().map(|(id,name,created_at,revoked_at,session_kind,last_seen_at,expires_at,expired)|json!({"id":id,"name":name,"created_at":created_at,"revoked_at":revoked_at,"session_kind":session_kind,"last_seen_at":last_seen_at,"expires_at":expires_at,"expired":expired})).collect::<Vec<_>>())))
+}
+async fn clear_inactive(State(db):State<SqlitePool>,headers:HeaderMap)->Reply{
+    let (user,_,_,_)=identity(&db,&headers).await?;
+    let n=sqlx::query("DELETE FROM devices WHERE user_id=? AND (revoked_at IS NOT NULL OR expires_at<=unixepoch())").bind(user).execute(&db).await.map_err(internal)?.rows_affected();
+    Ok(Json(json!({"removed":n})))
+}
+async fn revoke_others(State(db):State<SqlitePool>,headers:HeaderMap)->Reply{
+    let (user,_,_,device)=identity(&db,&headers).await?;
+    let n=sqlx::query("UPDATE devices SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND id<>? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>unixepoch())").bind(user).bind(device).execute(&db).await.map_err(internal)?.rows_affected();
+    Ok(Json(json!({"revoked":n})))
 }
 async fn revoke(State(db):State<SqlitePool>,headers:HeaderMap,Path(device):Path<String>)->Reply {
     let (user,_,_,_)=identity(&db,&headers).await?;
@@ -129,6 +184,11 @@ async fn users(State(db):State<SqlitePool>,headers:HeaderMap)->Reply {
 }
 pub fn routes()->Router<SqlitePool> {
     Router::new()
+        .route("/api/v1/web/login",post(web_login))
+        .route("/api/v1/web/register",post(web_register))
+        .route("/api/v1/web/logout",post(web_logout))
+        .route("/api/v1/devices/inactive",delete(clear_inactive))
+        .route("/api/v1/devices/revoke-others",post(revoke_others))
         .route("/api/v1/users",get(users))
         .route("/api/v1/setup",post(setup))
         .route("/api/v1/register",post(register))
