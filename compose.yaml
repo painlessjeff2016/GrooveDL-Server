@@ -2,7 +2,7 @@ services:
   server:
     build: .
     ports:
-      - "127.0.0.1:8787:8787"
+      - "127.0.0.1:${GROOVEDL_PORT:-8787}:8787"
     volumes:
       - groovedl-data:/data
     restart: unless-stopped
