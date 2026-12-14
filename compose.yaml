@@ -3,6 +3,8 @@ services:
     build: .
     ports:
       - "127.0.0.1:${GROOVEDL_PORT:-8787}:8787"
+    environment:
+      GROOVEDL_SETUP_TOKEN: "${GROOVEDL_SETUP_TOKEN:-}"
     volumes:
       - groovedl-data:/data
     restart: unless-stopped
