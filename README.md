@@ -22,3 +22,6 @@ Keep bound to localhost. This development milestone requires testing, rate limit
 
 ## Web dashboard (0.2.1)
 Open http://localhost:8787/ (or your configured port). Sign in or register with an invitation. Admins can list users and generate invitations. All users can list and revoke their own devices. Browser tokens are held in memory; reloading requires signing in again and creates a new device session. Use Sign out to revoke the current session. Library features are placeholders until synchronization is implemented. Keep local until rate limiting and security testing are complete.
+
+## v0.3.0 security foundation
+Persistent five-minute fixed windows limit login to five attempts per normalized username and 60 globally; registration to 20 globally; setup to 10 globally. All valid login attempts count, including successful ones. Limits are shared behind proxies intentionally; forwarded IP headers are not trusted. Global limits can temporarily affect legitimate users. Password work is limited to two concurrent operations. Automated tests cover throttling, login, invitations, account isolation and revocation. Run cargo test. Continue using localhost or SSH forwarding until further deployment security review; sync is not implemented yet.

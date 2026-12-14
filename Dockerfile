@@ -3,7 +3,8 @@ WORKDIR /app
 COPY Cargo.toml ./
 COPY src ./src
 COPY migrations ./migrations
-RUN cargo build --release
+RUN cargo generate-lockfile && cargo test --locked -- --test-threads=1
+RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
 RUN groupadd -g 10001 groove && useradd -u 10001 -g groove -M groove && mkdir /data && chown groove:groove /data

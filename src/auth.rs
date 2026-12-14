@@ -20,11 +20,24 @@ fn validate(c: &Credentials) -> Result<(), StatusCode> {
 }
 #[derive(Deserialize)]
 struct Credentials { username: String, password: String, device: String, invitation: Option<String> }
+// Bound expensive password operations even when requests arrive concurrently.
+static PASSWORD_WORK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+async fn throttle(db: &SqlitePool, scope: &str, limit: i64) -> Result<(), StatusCode> {
+    let mut tx = db.begin().await.map_err(internal)?;
+    sqlx::query("DELETE FROM auth_limits WHERE expires_at <= unixepoch()").execute(&mut *tx).await.map_err(internal)?;
+    let changed = sqlx::query("INSERT INTO auth_limits(scope,attempts,expires_at) VALUES(?,1,unixepoch()+300) ON CONFLICT(scope) DO UPDATE SET attempts=attempts+1 WHERE attempts < ?")
+        .bind(scope).bind(limit).execute(&mut *tx).await.map_err(internal)?;
+    tx.commit().await.map_err(internal)?;
+    if changed.rows_affected()==0 { return Err(StatusCode::TOO_MANY_REQUESTS); }
+    Ok(())
+}
 async fn hash(password: String) -> Result<String,StatusCode> {
-    tokio::task::spawn_blocking(move || Argon2::default().hash_password(password.as_bytes(), &SaltString::generate(&mut OsRng)).map(|h|h.to_string()).map_err(internal)).await.map_err(internal)?
+    let permit = PASSWORD_WORK.try_acquire().map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    tokio::task::spawn_blocking(move || { let _permit=permit; Argon2::default().hash_password(password.as_bytes(), &SaltString::generate(&mut OsRng)).map(|h|h.to_string()).map_err(internal) }).await.map_err(internal)?
 }
 async fn verify(password: String, stored: String) -> Result<bool,StatusCode> {
-    tokio::task::spawn_blocking(move || PasswordHash::new(&stored).map(|h|Argon2::default().verify_password(password.as_bytes(), &h).is_ok()).unwrap_or(false)).await.map_err(internal)
+    let permit = PASSWORD_WORK.try_acquire().map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    tokio::task::spawn_blocking(move || { let _permit=permit; PasswordHash::new(&stored).map(|h|Argon2::default().verify_password(password.as_bytes(), &h).is_ok()).unwrap_or(false) }).await.map_err(internal)
 }
 async fn session(db: &mut sqlx::SqliteConnection, user: &str, name: &str) -> Reply {
     let token=secret(); let device=id();
@@ -33,6 +46,7 @@ async fn session(db: &mut sqlx::SqliteConnection, user: &str, name: &str) -> Rep
     Ok(Json(json!({"token":token,"device_id":device,"user_id":user})))
 }
 async fn setup(State(db):State<SqlitePool>, headers:HeaderMap, Json(c):Json<Credentials>) -> Reply {
+    throttle(&db,"setup:global",10).await?;
     let expected=std::env::var("GROOVEDL_SETUP_TOKEN").unwrap_or_default();
     let supplied=headers.get("x-setup-token").and_then(|v|v.to_str().ok()).unwrap_or("");
     if expected.len()<32 || digest(&expected)!=digest(supplied) { return Err(StatusCode::FORBIDDEN); }
@@ -47,7 +61,10 @@ async fn setup(State(db):State<SqlitePool>, headers:HeaderMap, Json(c):Json<Cred
 }
 async fn register(State(db):State<SqlitePool>, Json(c):Json<Credentials>) -> Reply {
     validate(&c)?;
+    throttle(&db,"register:global",20).await?;
     let invite=c.invitation.ok_or(StatusCode::FORBIDDEN)?;
+    let valid: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM invitations WHERE token_hash=? AND used_at IS NULL AND expires_at>unixepoch()").bind(digest(&invite)).fetch_one(&db).await.map_err(internal)?;
+    if valid==0 { return Err(StatusCode::FORBIDDEN); }
     let password=hash(c.password).await?; let user=id();
     let mut tx=db.begin().await.map_err(internal)?;
     let used=sqlx::query("UPDATE invitations SET used_at=unixepoch() WHERE token_hash=? AND used_at IS NULL AND expires_at>unixepoch()")
@@ -61,8 +78,10 @@ async fn register(State(db):State<SqlitePool>, Json(c):Json<Credentials>) -> Rep
 }
 async fn login(State(db):State<SqlitePool>, Json(c):Json<Credentials>) -> Reply {
     validate(&c)?;
+    throttle(&db,"login:global",60).await?;
+    throttle(&db,&format!("login:user:{}",c.username.to_ascii_lowercase()),5).await?;
     let row=sqlx::query_as::<_,(String,String)>("SELECT id,password_hash FROM users WHERE username=?").bind(&c.username).fetch_optional(&db).await.map_err(internal)?;
-    let Some((user,stored))=row else { return Err(StatusCode::UNAUTHORIZED); };
+    let Some((user,stored))=row else { let _=hash(c.password).await?; return Err(StatusCode::UNAUTHORIZED); };
     if !verify(c.password,stored).await? { return Err(StatusCode::UNAUTHORIZED); }
     let mut conn=db.acquire().await.map_err(internal)?;
     session(&mut conn,&user,&c.device).await
@@ -119,4 +138,61 @@ pub fn routes()->Router<SqlitePool> {
         .route("/api/v1/devices",get(devices))
         .route("/api/v1/devices/{id}",delete(revoke))
         .route("/api/v1/logout",post(logout))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{body::{Body,to_bytes}, http::{Request,Method}};
+    use tower::ServiceExt;
+    async fn db() -> SqlitePool {
+        let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!().run(&db).await.unwrap();
+        db
+    }
+    async fn call(db:&SqlitePool, method:Method, path:&str, token:Option<&str>, body:Value)->(StatusCode,Value) {
+        let mut req=Request::builder().method(method).uri(path).header("content-type","application/json");
+        if let Some(t)=token {req=req.header("authorization",format!("Bearer {t}"));}
+        let r=routes().with_state(db.clone()).oneshot(req.body(Body::from(body.to_string())).unwrap()).await.unwrap();
+        let status=r.status();
+        let bytes=to_bytes(r.into_body(),1024*1024).await.unwrap();
+        (status,serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+    #[tokio::test]
+    async fn throttle_limits_and_expires() {
+        let db=db().await;
+        assert!(throttle(&db,"test",2).await.is_ok());
+        assert!(throttle(&db,"test",2).await.is_ok());
+        assert_eq!(throttle(&db,"test",2).await,Err(StatusCode::TOO_MANY_REQUESTS));
+        sqlx::query("UPDATE auth_limits SET expires_at=0").execute(&db).await.unwrap();
+        assert!(throttle(&db,"test",2).await.is_ok());
+    }
+    #[tokio::test]
+    async fn login_invite_isolation_and_revocation() {
+        let db=db().await;
+        let password="long-test-password";
+        let stored=hash(password.into()).await.unwrap();
+        sqlx::query("INSERT INTO users(id,username,password_hash,role) VALUES('admin-id','admin',?,'admin')").bind(stored).execute(&db).await.unwrap();
+        let credentials=json!({"username":"admin","password":password,"device":"Test"});
+        assert_eq!(call(&db,Method::GET,"/api/v1/me",None,Value::Null).await.0,StatusCode::UNAUTHORIZED);
+        let (s,a)=call(&db,Method::POST,"/api/v1/login",None,credentials).await;
+        assert_eq!(s,StatusCode::OK);
+        let token=a["token"].as_str().unwrap();
+        let (s,i)=call(&db,Method::POST,"/api/v1/invitations",Some(token),Value::Null).await;
+        assert_eq!(s,StatusCode::OK);
+        let registration=json!({"username":"regular","password":password,"device":"Phone","invitation":i["invitation"]});
+        let (s,u)=call(&db,Method::POST,"/api/v1/register",None,registration.clone()).await;
+        assert_eq!(s,StatusCode::OK);
+        let regular=u["token"].as_str().unwrap();
+        assert_eq!(call(&db,Method::POST,"/api/v1/register",None,registration).await.0,StatusCode::FORBIDDEN);
+        assert_eq!(call(&db,Method::GET,"/api/v1/users",Some(regular),Value::Null).await.0,StatusCode::FORBIDDEN);
+        let (s,d)=call(&db,Method::GET,"/api/v1/devices",Some(regular),Value::Null).await;
+        assert_eq!(s,StatusCode::OK);
+        assert_eq!(d.as_array().unwrap().len(),1);
+        assert_eq!(d[0]["id"],u["device_id"]);
+        let path=format!("/api/v1/devices/{}",a["device_id"].as_str().unwrap());
+        assert_eq!(call(&db,Method::DELETE,&path,Some(regular),Value::Null).await.0,StatusCode::NOT_FOUND);
+        assert_eq!(call(&db,Method::POST,"/api/v1/logout",Some(regular),Value::Null).await.0,StatusCode::OK);
+        assert_eq!(call(&db,Method::GET,"/api/v1/me",Some(regular),Value::Null).await.0,StatusCode::UNAUTHORIZED);
+    }
 }
