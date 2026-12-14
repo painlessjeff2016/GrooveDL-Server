@@ -101,8 +101,16 @@ async fn logout(State(db):State<SqlitePool>,headers:HeaderMap)->Reply {
     let (_,_,_,device)=identity(&db,&headers).await?;
     revoke(State(db),headers,Path(device)).await
 }
+async fn users(State(db):State<SqlitePool>,headers:HeaderMap)->Reply {
+    let (_,_,role,_)=identity(&db,&headers).await?;
+    if role!="admin" { return Err(StatusCode::FORBIDDEN); }
+    let rows=sqlx::query_as::<_,(String,String,String,String)>("SELECT id,username,role,created_at FROM users ORDER BY username")
+        .fetch_all(&db).await.map_err(internal)?;
+    Ok(Json(json!(rows.into_iter().map(|(id,username,role,created_at)|json!({"id":id,"username":username,"role":role,"created_at":created_at})).collect::<Vec<_>>())))
+}
 pub fn routes()->Router<SqlitePool> {
     Router::new()
+        .route("/api/v1/users",get(users))
         .route("/api/v1/setup",post(setup))
         .route("/api/v1/register",post(register))
         .route("/api/v1/login",post(login))
