@@ -11,7 +11,7 @@ async function api(path,method='GET',data){
 function entry(parent,title,detail,action){
  const row=document.createElement('div');row.className='entry';const text=document.createElement('div');const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=detail;text.append(strong,small);row.append(text);if(action)row.append(action);parent.append(row);
 }
-function clearSession(){$('favourite-list').replaceChildren();$('favourite-count').textContent='—';$('favourite-form').reset();$('favourite-more').hidden=true;favouriteCursor=0;token='';me=null;$('dashboard').hidden=true;$('auth').hidden=false;$('logout').hidden=true;$('account').textContent='';$('invite-code').value='';$('invite-output').hidden=true;$('device-list').replaceChildren();$('user-list').replaceChildren();$('user-count').textContent='—';$('device-count').textContent='—';document.querySelectorAll('.admin').forEach(e=>e.hidden=true);}
+function clearSession(){$('favourite-list').replaceChildren();$('favourite-count').textContent='—';$('favourite-form').reset();updateFavouriteFields();$('favourite-more').hidden=true;favouriteCursor=0;token='';me=null;$('dashboard').hidden=true;$('auth').hidden=false;$('logout').hidden=true;$('account').textContent='';$('invite-code').value='';$('invite-output').hidden=true;$('device-list').replaceChildren();$('user-list').replaceChildren();$('user-count').textContent='—';$('device-count').textContent='—';document.querySelectorAll('.admin').forEach(e=>e.hidden=true);}
 function report(e){if(e.status===401){clearSession();$('auth-error').textContent=e.message;}else $('notice').textContent=e.message;}
 async function refresh(){
  await loadFavourites();
@@ -47,8 +47,9 @@ $('favourite-refresh').onclick=()=>loadFavourites().catch(report);
 $('favourite-form').onsubmit=async e=>{
  e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;
  try{
- const f=new FormData(e.target),kind=f.get('kind'),title=f.get('title').trim(),artist=f.get('artist').trim(),isrc=f.get('isrc').trim().toUpperCase();
- if(!title|| (isrc&&(kind!=='track'||!/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(isrc))))throw new Error('Enter a title and a valid 12-character track ISRC, or leave ISRC empty.');
+ const f=new FormData(e.target),kind=f.get('kind'),title=f.get('title').trim(),artist=(f.get('artist')||'').trim(),isrc=(f.get('isrc')||'').trim().toUpperCase();
+ if(!title)throw new Error('Enter '+({track:'a track title',artist:'an artist name',album:'an album title'})[kind]+'.');
+ if(isrc&&(kind!=='track'||!/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(isrc)))throw new Error('Enter a valid 12-character track ISRC, or leave it empty.');
  const bytes=new TextEncoder().encode(JSON.stringify([kind,title.normalize('NFKC').toLowerCase(),artist.normalize('NFKC').toLowerCase()]));
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
  const key=isrc?'isrc:'+isrc:'metadata:'+digest;
@@ -61,6 +62,16 @@ $('favourite-form').onsubmit=async e=>{
    if(restore.results[0].status==='conflict')throw new Error('Changed on another device. Please refresh and retry.');
   }else throw new Error('A record with this key already exists. Refresh your library.');
  }
- e.target.reset();await loadFavourites();$('notice').textContent='Favourite saved.';
+ e.target.reset();updateFavouriteFields();await loadFavourites();$('notice').textContent='Favourite saved.';
  }catch(err){report(err);}finally{button.disabled=false;}
 };
+
+function updateFavouriteFields(){
+ const form=$('favourite-form'),kind=form.elements.kind.value;
+ const label=({track:'Track title',artist:'Artist name',album:'Album title'})[kind];
+ $('favourite-title-label').textContent=label;form.elements.title.placeholder=label;
+ $('favourite-artist-field').hidden=kind==='artist';form.elements.artist.disabled=kind==='artist';
+ $('favourite-isrc-field').hidden=kind!=='track';form.elements.isrc.disabled=kind!=='track';
+}
+$('favourite-form').elements.kind.addEventListener('change',updateFavouriteFields);
+updateFavouriteFields();
