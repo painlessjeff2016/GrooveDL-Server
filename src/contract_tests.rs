@@ -228,3 +228,56 @@ async fn history_retry_privacy_and_paging(){
  let (s,_)=call_raw(&app,"GET",c,"Bearer invalid","application/json",String::new(),true).await;assert_eq!(s,401);
  let (s,_)=call(&app,"GET",&format!("{c}?after=-1"),Value::Null).await;assert_eq!(s,400);
 }
+
+#[tokio::test]
+async fn android_qualification_fixtures_and_v1_compatibility(){
+ let db=fixture_db().await;
+ let app=crate::history::routes().with_state(db.clone());
+ let base:Value=serde_json::from_str(include_str!("../tests/fixtures/listening-event.json")).unwrap();
+ let cases:Value=serde_json::from_str(include_str!("../tests/fixtures/listening-qualification.json")).unwrap();
+ let p="/api/v1/history/append";let c="/api/v1/history/changes";
+ let mut accepted=0;
+ for (i,case) in cases.as_array().unwrap().iter().enumerate(){
+ let mut e=base.clone();e["event_id"]=json!(format!("00000000-0000-4000-8000-{:012}",i+100));
+ for k in ["duration_ms","heard_ms","provenance"]{e[k]=case[k].clone();}
+ let (s,r)=call(&app,"POST",p,json!({"events":[e.clone()]})).await;
+ if case["valid"]==true{assert_eq!(s,200,"{}",case["name"]);assert_eq!(r["results"][0]["status"],"applied");accepted+=1;}
+ else{assert_eq!(s,400,"{}",case["name"]);}
+ }
+ let mut absent=base.clone();absent.as_object_mut().unwrap().remove("duration_ms");
+ assert_eq!(call(&app,"POST",p,json!({"events":[absent]})).await.0,422);
+ let mut legacy_v1=base.clone();legacy_v1["qualification_version"]=json!(1);legacy_v1.as_object_mut().unwrap().remove("provenance");
+ legacy_v1["duration_ms"]=json!(1);legacy_v1["heard_ms"]=json!(1);
+ let (s,r)=call(&app,"POST",p,json!({"events":[legacy_v1.clone()]})).await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
+ let (_,r)=call(&app,"POST",p,json!({"events":[legacy_v1.clone()]})).await;assert_eq!(r["results"][0]["status"],"unchanged");
+ let (_,page)=call(&app,"GET",c,Value::Null).await;assert_eq!(page["changes"].as_array().unwrap().len(),accepted+1);assert_eq!(page["changes"][accepted]["event"],legacy_v1);
+}
+#[tokio::test]
+async fn history_isolation_atomicity_and_unknown_delete(){
+ let db=fixture_db().await;
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('other-test','other','Other test',?)").bind(hex::encode(Sha256::digest(b"other-token"))).execute(&db).await.unwrap();
+ let app=crate::history::routes().merge(crate::backups::routes()).with_state(db);
+ let e:Value=serde_json::from_str(include_str!("../tests/fixtures/listening-event.json")).unwrap();
+ let p="/api/v1/history/append";let c="/api/v1/history/changes";let d="/api/v1/history/delete";
+ let mut bad=e.clone();bad["event_id"]=json!("00000000-0000-4000-8000-000000000002");bad["heard_ms"]=json!(1);
+ assert_eq!(call(&app,"POST",p,json!({"events":[e.clone(),bad]})).await.0,400);
+ assert_eq!(call(&app,"POST",p,json!({"events":[e.clone(),e.clone()]})).await.0,400);
+ let (_,page)=call(&app,"GET",c,Value::Null).await;assert_eq!(page["changes"],json!([]));
+ let (_,r)=call(&app,"POST",p,json!({"events":[e.clone()]})).await;assert_eq!(r["results"][0]["status"],"applied");
+ let (_,page)=call(&app,"GET",c,Value::Null).await;
+ let (_,replay)=call(&app,"GET",c,Value::Null).await;assert_eq!(page,replay);
+ let (_,other)=call_raw(&app,"GET",c,"Bearer other-token","application/json",String::new(),true).await;assert_eq!(other["changes"],json!([]));
+ let (_,other)=call_raw(&app,"GET","/api/v1/export","Bearer other-token","application/json",String::new(),true).await;assert_eq!(other["listening_history"],json!([]));
+ // Other account deletion reserves only its own UUID.
+ let (_,r)=call_raw(&app,"POST",d,"Bearer other-token","application/json",json!({"event_ids":[e["event_id"]]}).to_string(),true).await;assert_eq!(r["results"][0]["status"],"deleted");
+ let (_,own)=call(&app,"GET",c,Value::Null).await;assert_eq!(own["changes"][0]["event"],e);
+ let unknown="00000000-0000-4000-8000-000000000003";
+ let (_,r)=call(&app,"POST",d,json!({"event_ids":[unknown]})).await;
+ let (_,retry)=call(&app,"POST",d,json!({"event_ids":[unknown]})).await;assert_eq!(r,retry);
+ let mut delayed=e.clone();delayed["event_id"]=json!(unknown);
+ let (_,r)=call(&app,"POST",p,json!({"events":[delayed]})).await;assert_eq!(r["results"][0]["status"],"deleted");
+ let (_,r)=call(&app,"POST",d,json!({"event_ids":[e["event_id"]]})).await;
+ let (_,retry)=call(&app,"POST",d,json!({"event_ids":[e["event_id"]]})).await;assert_eq!(r,retry);
+ let (_,page)=call(&app,"GET",c,Value::Null).await;assert!(page["changes"].as_array().unwrap().iter().all(|v|v["event"].is_null()));
+ let (_,export)=call(&app,"GET","/api/v1/export",Value::Null).await;assert_eq!(export["listening_history"],json!([]));
+}

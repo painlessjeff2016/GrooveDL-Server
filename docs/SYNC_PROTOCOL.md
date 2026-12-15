@@ -1,4 +1,4 @@
-# Sync protocol — draft 0.3.0
+# Sync protocol — draft 0.3.1
 Current server contract, incorporating hardening.1–4. Android baseline c010628. This describes existing wire behavior, not agreement on future semantics. **No live Android synchronization until mobile_sync_ready is true and both sides approve.**
 
 ## Transport and discovery

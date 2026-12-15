@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.3.0-draft",
+  "contract_version": "0.3.1-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -78,12 +78,20 @@
     "request_bytes": 131072
   },
   "listening_history": {
-    "schema_version": 1,
-    "qualification_version": 1,
+    "schema_version": 2,
+    "qualification_version": 2,
     "batch": 100,
     "page": 200,
     "request_bytes": 262144,
     "retention": "until_explicit_deletion",
-    "timestamp_unit": "unix_ms"
+    "timestamp_unit": "unix_ms",
+    "supported_qualification_versions": [
+      1,
+      2
+    ],
+    "provenance": [
+      "measured",
+      "legacy_qualified"
+    ]
   }
 }

@@ -65,6 +65,7 @@ function exactWire(v){
  if(!v||typeof v!=='object'||isLosslessNumber(v))return;
  for(const [k,x] of Object.entries(v)){
   if(k==='metadata')continue;
+  if(k==='duration_ms'&&x===null&&v.qualification_version?.value==='2')continue;
   if(['revision','base_revision','cursor','count','at_ms','heard_ms','duration_ms'].includes(k))exactInt(x);
   else exactWire(x);
  }
@@ -143,3 +144,23 @@ const listen=read('tests/fixtures/listening-event.json');
 check(schema('/api/v1/history/append'),{events:[listen]});
 check(schema('/api/v1/history/append'),{events:[{...listen,track:media.source}]},false);
 check(schema('/api/v1/history/append'),{events:[{...listen,event_id:'bad'}]},false);
+
+function qualification(e){
+ if(!Number.isSafeInteger(e.heard_ms)||e.heard_ms<1||e.heard_ms>86400000)return false;
+ const d=e.duration_ms;
+ if(d!==null&&(!Number.isSafeInteger(d)||d<1||d>86400000))return false;
+ if(e.qualification_version===1)return e.provenance===undefined&&d!==null&&e.heard_ms>=Math.min(30000,Math.ceil(d/2));
+ if(e.qualification_version!==2)return false;
+ if(e.provenance==='legacy_qualified')return d===null&&e.heard_ms>=1000;
+ return e.provenance==='measured'&&e.heard_ms>=(d===null?30000:Math.min(30000,Math.max(1000,Math.floor(d/2))));
+}
+for(const c of read('tests/fixtures/listening-qualification.json')){
+ const e={...listen,duration_ms:c.duration_ms,heard_ms:c.heard_ms,provenance:c.provenance};
+ const validate=ajv.compile(resolve(schema('/api/v1/history/append')));
+ assert.equal(validate({events:[e]})&&qualification(e),c.valid,c.name);
+ if(c.valid)exactWire(losslessParse(JSON.stringify(e)));
+}
+const noDuration={...listen};delete noDuration.duration_ms;
+check(schema('/api/v1/history/append'),{events:[noDuration]},false);
+assert.throws(()=>exactWire(losslessParse('{"qualification_version":1,"duration_ms":null}')));
+assert.throws(()=>exactWire(losslessParse('{"qualification_version":2,"heard_ms":null}')));

@@ -7,7 +7,8 @@ type Reply=Result<Response,StatusCode>;
 fn internal<E>(_:E)->StatusCode{StatusCode::INTERNAL_SERVER_ERROR}
 #[derive(Debug,Clone,Deserialize,Serialize,PartialEq,Eq)]
 #[serde(deny_unknown_fields)]
-struct Event{event_id:String,installation_id:String,track:MediaRef,at_ms:i64,heard_ms:i64,duration_ms:i64,qualification_version:i64}
+struct Event{event_id:String,installation_id:String,track:MediaRef,at_ms:i64,heard_ms:i64,#[serde(deserialize_with="required_duration")] duration_ms:Option<i64>,qualification_version:i64,#[serde(default,skip_serializing_if="Option::is_none")] provenance:Option<String>}
+fn required_duration<'de,D:serde::Deserializer<'de>>(d:D)->Result<Option<i64>,D::Error>{Option::<i64>::deserialize(d)}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Batch{events:Vec<Event>}
@@ -15,7 +16,16 @@ struct Batch{events:Vec<Event>}
 struct Pull{#[serde(default)]after:i64}
 fn uuid(s:&str)->bool{uuid::Uuid::parse_str(s).is_ok_and(|id|id.get_version_num()==4&&id.get_variant()==uuid::Variant::RFC4122&&id.to_string()==s)}
 fn valid(e:&Event,now:i64)->bool{
- uuid(&e.event_id)&&uuid(&e.installation_id)&&e.track.valid()&&e.track.provider=="tido"&&e.track.kind=="track"&&e.qualification_version==1&&e.at_ms>0&&e.at_ms<=now.saturating_add(86400000)&&e.duration_ms>0&&e.duration_ms<=86400000&&e.heard_ms>=30000.min((e.duration_ms+1)/2)&&e.heard_ms<=86400000
+ if !uuid(&e.event_id)||!uuid(&e.installation_id)||!e.track.valid()||e.track.provider!="tido"||e.track.kind!="track"||e.at_ms<=0||e.at_ms>now.saturating_add(86400000)||e.heard_ms<=0||e.heard_ms>86400000{return false;}
+ match (e.qualification_version,e.provenance.as_deref(),e.duration_ms){
+ // Original server draft, retained for exact replay and reading existing installations.
+ (1,None,Some(d)) if (1..=86400000).contains(&d)=>e.heard_ms>=30000.min((d+1)/2),
+ (2,Some("measured"),Some(d)) if (1..=86400000).contains(&d)=>e.heard_ms>=30000.min(1000.max(d/2)),
+ (2,Some("measured"),None)=>e.heard_ms>=30000,
+ // Historical Android tracker emitted a qualified event but did not preserve player duration.
+ (2,Some("legacy_qualified"),None)=>e.heard_ms>=1000,
+ _=>false
+ }
 }
 async fn append(State(db):State<SqlitePool>,headers:HeaderMap,Json(batch):Json<Batch>)->Reply{
  let (user,_,_,_)=identity(&db,&headers).await?;

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.3.0-draft",
+    "version": "0.3.1-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -4788,10 +4788,10 @@
             "type": "object",
             "properties": {
               "schema_version": {
-                "const": 1
+                "const": 2
               },
               "qualification_version": {
-                "const": 1
+                "const": 2
               },
               "batch": {
                 "const": 100
@@ -4807,6 +4807,30 @@
               },
               "timestamp_unit": {
                 "const": "unix_ms"
+              },
+              "supported_qualification_versions": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    1,
+                    2
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "uniqueItems": true
+              },
+              "provenance": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "measured",
+                    "legacy_qualified"
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "uniqueItems": true
               }
             },
             "required": [
@@ -4816,7 +4840,9 @@
               "page",
               "request_bytes",
               "retention",
-              "timestamp_unit"
+              "timestamp_unit",
+              "supported_qualification_versions",
+              "provenance"
             ]
           }
         },
@@ -5062,54 +5088,170 @@
         ]
       },
       "ListenEvent": {
-        "type": "object",
-        "properties": {
-          "event_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        "description": "Version 1 is the original server draft, retained unchanged. Version 2 matches Android measured qualification or explicitly attested legacy qualification. See LISTENING_HISTORY.md for cross-field rules.",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "installation_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "track": {
+                "$ref": "#/components/schemas/TidoTrackRef"
+              },
+              "at_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              },
+              "heard_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1,
+                "maximum": 86400000
+              },
+              "duration_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1,
+                "maximum": 86400000
+              },
+              "qualification_version": {
+                "const": 1
+              }
+            },
+            "required": [
+              "event_id",
+              "installation_id",
+              "track",
+              "at_ms",
+              "heard_ms",
+              "duration_ms",
+              "qualification_version"
+            ],
+            "additionalProperties": false,
+            "description": "Original v1 event: positive known duration, heard >= min(30000, ceil(duration/2))."
           },
-          "installation_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "installation_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "track": {
+                "$ref": "#/components/schemas/TidoTrackRef"
+              },
+              "at_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              },
+              "heard_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1,
+                "maximum": 86400000
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "format": "int64",
+                    "x-int64": true,
+                    "minimum": 1,
+                    "maximum": 86400000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "qualification_version": {
+                "const": 2
+              },
+              "provenance": {
+                "const": "measured"
+              }
+            },
+            "required": [
+              "event_id",
+              "installation_id",
+              "track",
+              "at_ms",
+              "heard_ms",
+              "duration_ms",
+              "qualification_version",
+              "provenance"
+            ],
+            "additionalProperties": false,
+            "description": "Known player duration: min(30000,max(1000,floor(D/2))); null duration: 30000."
           },
-          "track": {
-            "$ref": "#/components/schemas/TidoTrackRef"
-          },
-          "at_ms": {
-            "type": "integer",
-            "format": "int64",
-            "x-int64": true,
-            "minimum": 1
-          },
-          "heard_ms": {
-            "type": "integer",
-            "format": "int64",
-            "x-int64": true,
-            "minimum": 1,
-            "maximum": 86400000
-          },
-          "duration_ms": {
-            "type": "integer",
-            "format": "int64",
-            "x-int64": true,
-            "minimum": 1,
-            "maximum": 86400000
-          },
-          "qualification_version": {
-            "const": 1
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "installation_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "track": {
+                "$ref": "#/components/schemas/TidoTrackRef"
+              },
+              "at_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              },
+              "heard_ms": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1000,
+                "maximum": 86400000
+              },
+              "duration_ms": {
+                "type": "null"
+              },
+              "qualification_version": {
+                "const": 2
+              },
+              "provenance": {
+                "const": "legacy_qualified"
+              }
+            },
+            "required": [
+              "event_id",
+              "installation_id",
+              "track",
+              "at_ms",
+              "heard_ms",
+              "duration_ms",
+              "qualification_version",
+              "provenance"
+            ],
+            "additionalProperties": false,
+            "description": "Previously qualified Android event; qualifying duration unavailable. Installation ID identifies migration installation, not historical playback device."
           }
-        },
-        "required": [
-          "event_id",
-          "installation_id",
-          "track",
-          "at_ms",
-          "heard_ms",
-          "duration_ms",
-          "qualification_version"
-        ],
-        "additionalProperties": false,
-        "description": "Client-qualified actual playing time, at least min(30000, ceil(duration_ms/2)); at_ms <= server UTC now +24h. Server cannot attest actual playback. Stable UUID v4."
+        ]
       },
       "ListenChange": {
         "oneOf": [

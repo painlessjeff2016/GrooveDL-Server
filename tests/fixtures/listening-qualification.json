@@ -1,0 +1,107 @@
+[
+  {
+    "name": "unknown duration",
+    "duration_ms": null,
+    "heard_ms": 30000,
+    "provenance": "measured",
+    "valid": true
+  },
+  {
+    "name": "unknown below threshold",
+    "duration_ms": null,
+    "heard_ms": 29999,
+    "provenance": "measured",
+    "valid": false
+  },
+  {
+    "name": "odd duration floor",
+    "duration_ms": 8001,
+    "heard_ms": 4000,
+    "provenance": "measured",
+    "valid": true
+  },
+  {
+    "name": "odd duration below",
+    "duration_ms": 8001,
+    "heard_ms": 3999,
+    "provenance": "measured",
+    "valid": false
+  },
+  {
+    "name": "short below minimum",
+    "duration_ms": 1000,
+    "heard_ms": 500,
+    "provenance": "measured",
+    "valid": false
+  },
+  {
+    "name": "short minimum",
+    "duration_ms": 1000,
+    "heard_ms": 1000,
+    "provenance": "measured",
+    "valid": true
+  },
+  {
+    "name": "one millisecond below",
+    "duration_ms": 1,
+    "heard_ms": 1,
+    "provenance": "measured",
+    "valid": false
+  },
+  {
+    "name": "one millisecond minimum",
+    "duration_ms": 1,
+    "heard_ms": 1000,
+    "provenance": "measured",
+    "valid": true
+  },
+  {
+    "name": "long threshold",
+    "duration_ms": 180000,
+    "heard_ms": 30000,
+    "provenance": "measured",
+    "valid": true
+  },
+  {
+    "name": "long below",
+    "duration_ms": 180000,
+    "heard_ms": 29999,
+    "provenance": "measured",
+    "valid": false
+  },
+  {
+    "name": "legacy missing observed duration",
+    "duration_ms": null,
+    "heard_ms": 4000,
+    "provenance": "legacy_qualified",
+    "valid": true
+  },
+  {
+    "name": "legacy catalogue duration not qualifying duration",
+    "duration_ms": 180000,
+    "heard_ms": 4000,
+    "provenance": "legacy_qualified",
+    "valid": false
+  },
+  {
+    "name": "legacy below minimum",
+    "duration_ms": null,
+    "heard_ms": 999,
+    "provenance": "legacy_qualified",
+    "valid": false
+  },
+  {
+    "name": "zero duration",
+    "duration_ms": 0,
+    "heard_ms": 30000,
+    "provenance": "measured",
+    "valid": false
+  },
+  {
+    "name": "duration exceeds bound",
+    "duration_ms": 86400001,
+    "heard_ms": 30000,
+    "provenance": "measured",
+    "valid": false
+  }
+]
