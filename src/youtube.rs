@@ -63,6 +63,7 @@ mod tests{
  let p=parse(CsvInput{filename:"Favorite Songs-videos.csv".into(),csv:"Video ID,Playlist Video Creation Timestamp\r\n HJ_GuBpiJb0,2025-06-02T20:05:10+00:00\r\n -WNhpF7NIdw,2025-06-02T20:05:12+00:00\r\nHJ_GuBpiJb0,\r\n".into()}).unwrap();
  assert_eq!(p["name"],"Favorite Songs");assert_eq!(p["unique_count"],2);assert_eq!(p["tracks"].as_array().unwrap().len(),3);assert_eq!(p["tracks"][1]["youtube_id"],"-WNhpF7NIdw");
  }
- #[test]fn rejects_invalid_id(){assert!(parse(CsvInput{filename:"x.csv".into(),csv:"Video ID\nnot-a-video\n".into()}).is_err());}
+ #[test]fn rejects_invalid_id(){assert!(parse(CsvInput{filename:"x.csv".into(),csv:"Video ID\ninvalid!\n".into()}).is_err());}
+ #[test]fn validates_id_format(){assert!(valid_id("not-a-video"));assert!(!valid_id("short"));assert!(!valid_id("HJ_GuBpiJb!"));assert!(!valid_id("HJ_GuBpiJb00"));}
  #[test]fn accepts_large_playlist(){let mut csv="Video ID,Playlist Video Creation Timestamp\n".to_owned();for _ in 0..1815{csv.push_str("HJ_GuBpiJb0,2025-06-02T20:05:10+00:00\n");}assert_eq!(parse(CsvInput{filename:"x.csv".into(),csv}).unwrap()["tracks"].as_array().unwrap().len(),1815);}
 }
