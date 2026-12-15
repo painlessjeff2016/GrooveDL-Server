@@ -6,6 +6,7 @@ use std::{path::Path,io::{self,Write}};
 use uuid::Uuid;
 pub const DEPLOYMENT:&str="x-groovedl-deployment";
 pub const GENERATION:&str="x-groovedl-generation";
+pub const ACCOUNT:&str="x-groovedl-account";
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Dataset{pub deployment_id:UuidString,pub generation:UuidString}
@@ -37,6 +38,12 @@ async fn discover(State(id):State<Dataset>)->Response{
  let mut response=Json(&id).into_response();id.headers(response.headers_mut());response
 }
 pub fn routes(id:Dataset)->Router<SqlitePool>{Router::new().route("/api/v1/dataset",get(discover)).with_state(id)}
+async fn recovery(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Json<serde_json::Value>,StatusCode>{
+ let (user,_,_,_)=crate::auth::identity(&db,&headers).await?;
+ if !header_matches(&headers,ACCOUNT,&user){return Err(StatusCode::CONFLICT);}
+ Ok(Json(json!({"account_id":user})))
+}
+pub fn recovery_routes()->Router<SqlitePool>{Router::new().route("/api/v1/dataset/recovery",get(recovery))}
 #[derive(Clone)]
 struct Guard{db:SqlitePool,id:Dataset}
 fn header_matches(headers:&HeaderMap,name:&str,value:&str)->bool{
@@ -47,12 +54,17 @@ async fn guard(State(s):State<Guard>,req:Request,next:Next)->Response{
  // Request body is Send but not Sync; borrow only the owned header clone across await.
  let headers=req.headers().clone();
  // Authenticate first: restoration can also invalidate sessions, independently of generation.
- let mut response=if let Err(status)=crate::auth::identity(&s.db,&headers).await{
+ let mut response=match crate::auth::identity(&s.db,&headers).await{
+ Err(status)=>{
  (status,Json(json!({"error":{"code":if status==StatusCode::UNAUTHORIZED{"unauthorized"}else{"internal_error"},"message":"Synchronization authentication failed."}}))).into_response()
- }else{
- if !header_matches(&headers,DEPLOYMENT,&s.id.deployment_id)||!header_matches(&headers,GENERATION,&s.id.generation){
+ },
+ Ok((user,_,_,_))=>{
+ if !headers.contains_key(header::AUTHORIZATION)&&!header_matches(&headers,ACCOUNT,&user){
+ (StatusCode::CONFLICT,Json(json!({"error":{"code":"account_changed","message":"Browser account changed or account assertion missing. Sign in to the intended account."}}))).into_response()
+ }else if !header_matches(&headers,DEPLOYMENT,&s.id.deployment_id)||!header_matches(&headers,GENERATION,&s.id.generation){
  (StatusCode::CONFLICT,Json(json!({"error":{"code":"reset_required","message":"Dataset identity changed or is missing. Stop synchronization and reconcile before retrying."},"dataset":s.id}))).into_response()
  }else{next.run(req).await}
+ }
  };
  s.id.headers(response.headers_mut());response
 }

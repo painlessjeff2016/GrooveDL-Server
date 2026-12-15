@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db = SqlitePoolOptions::new().max_connections(5).connect_with(options).await?;
     sqlx::migrate!().run(&db).await?;
     let sync=dataset::protect(dataset::sync_routes(),db.clone(),dataset.clone());
-    let app = Router::new().route("/health", get(health)).merge(auth::routes()).merge(web::routes()).merge(backups::routes()).merge(youtube::routes()).merge(music_resolver::routes()).merge(capabilities::routes()).merge(dataset::routes(dataset)).merge(sync).with_state(db);
+    let app = Router::new().route("/health", get(health)).merge(auth::routes()).merge(web::routes()).merge(backups::routes()).merge(youtube::routes()).merge(music_resolver::routes()).merge(capabilities::routes()).merge(dataset::routes(dataset)).merge(dataset::recovery_routes()).merge(sync).with_state(db);
     let bind = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8787".into());
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     println!("GrooveDL Server listening on {bind}");

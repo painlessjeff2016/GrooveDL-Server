@@ -372,3 +372,18 @@ async fn production_dataset_guard_matrix_and_reused_revision(){
  assert_eq!(probe(&app,&current,Some(&old),"POST",p,"Bearer contract-token",delete).await.0,409);
  let (_,v)=probe(&app,&current,Some(&current),"GET","/api/v1/favourites","Bearer contract-token",Value::Null).await;assert_eq!(v["items"][0]["metadata"]["title"],"Restored new record");
 }
+
+#[tokio::test]
+async fn browser_account_assertion_fences_cookie_owner(){
+ use crate::dataset::{Dataset,DEPLOYMENT,GENERATION,ACCOUNT};
+ let db=fixture_db().await;
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,session_kind) VALUES('browser-other','other','Browser',?,'browser')").bind(hex::encode(Sha256::digest(b"browser-other-token"))).execute(&db).await.unwrap();
+ let id=Dataset::fresh();let app=crate::dataset::protect(crate::dataset::sync_routes(),db.clone(),id.clone()).merge(crate::dataset::recovery_routes()).with_state(db.clone());
+ let body=json!({"changes":[{"key":"track:wrong-account","kind":"track","base_revision":0,"deleted":false,"metadata":{"title":"Unsent draft"}}]});
+ for (owner,expected) in [(Some("contract"),409),(None,409),(Some("other"),200)]{
+ let mut b=Request::builder().method("POST").uri("/api/v1/favourites/sync").header("cookie","groovedl_session=browser-other-token").header("x-groovedl-web","1").header("content-type","application/json").header(DEPLOYMENT,id.deployment_id.as_str()).header(GENERATION,id.generation.as_str());
+ if let Some(owner)=owner{b=b.header(ACCOUNT,owner);}
+ let r=app.clone().oneshot(b.body(Body::from(body.to_string())).unwrap()).await.unwrap();assert_eq!(r.status().as_u16(),expected);
+ let count:i64=sqlx::query_scalar("SELECT count(*) FROM favourites WHERE user_id='other'").fetch_one(&db).await.unwrap();assert_eq!(count,if expected==200{1}else{0});
+ }
+}

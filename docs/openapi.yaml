@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.4.1-draft",
+    "version": "0.4.2-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -319,7 +319,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -540,6 +547,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ],
@@ -754,7 +771,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -975,6 +999,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -1231,7 +1265,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -1463,6 +1504,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -1706,7 +1757,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -1927,6 +1985,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ],
@@ -2148,7 +2216,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -2369,6 +2444,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -2632,7 +2717,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -2872,6 +2964,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -3110,7 +3212,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -3331,6 +3440,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ],
@@ -3552,7 +3671,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -3773,6 +3899,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -4036,7 +4172,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -4276,6 +4419,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -4507,7 +4660,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -4736,6 +4896,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ],
         "description": "Current active view, not a sync journal."
@@ -4949,7 +5119,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -5170,6 +5347,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -5426,7 +5613,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -5658,6 +5852,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -6339,7 +6543,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -6555,6 +6766,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -6743,7 +6964,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -6946,6 +7174,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -7126,7 +7364,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -7315,6 +7560,16 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
             }
           }
         ]
@@ -7510,7 +7765,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -7712,6 +7974,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -7903,7 +8175,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -8107,6 +8386,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -8287,7 +8576,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetReset"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    }
+                  ]
                 }
               }
             }
@@ -8477,6 +8773,16 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": false,
+            "description": "Required for cookie-authenticated browser requests; must equal authenticated stable user ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ]
       }
@@ -8515,6 +8821,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/dataset/recovery": {
+      "get": {
+        "parameters": [
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated account matches assertion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "account_id"
+                  ],
+                  "properties": {
+                    "account_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Account mismatch"
           }
         }
       }
@@ -10109,6 +10455,29 @@
           "error",
           "dataset"
         ]
+      },
+      "AccountChanged": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "const": "account_changed"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     }
   }

@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let token='', me=null, registering=false, favouriteCursor=0;
-let datasetPromise=null, datasetPin=null, datasetFrozen=false;
+let datasetPromise=null, datasetPin=null, datasetFrozen=false, operationEpoch=0;
 const savedDrafts=new Map();
 function guardedPath(path){return /^\/api\/v1\/(favourites|profiles|library|songs|media\/mappings|history)(?:[/?]|$)/.test(path);}
 function pinnedDataset(){
@@ -29,37 +29,50 @@ function stashDrafts(){
  savedDrafts.set(key,previous);updateDraftNotice();return true;
 }
 function updateDraftNotice(){const key=draftKey();$('draft-recovery').hidden=!key||!savedDrafts.has(key);}
-function exportDrafts(){
- const key=draftKey();if(!key||!savedDrafts.has(key))return;
+async function verifyDraftOwner(){
+ const key=draftKey(), owner=me?.id, epoch=operationEpoch;
+ if(!key)return null;
+ const r=await fetch('/api/v1/dataset/recovery',{headers:{'X-GrooveDL-Web':'1','X-GrooveDL-Account':owner},credentials:'same-origin',cache:'no-store'});
+ if(!r.ok)throw new Error('Sign in to the original account to recover drafts.');
+ const identity=await r.json();
+ if(identity.account_id!==owner||epoch!==operationEpoch||key!==draftKey())throw new Error('Account changed during draft recovery.');
+ return key;
+}
+async function exportDrafts(){
+ const key=await verifyDraftOwner();if(!key)return;
+ stashDrafts();if(!savedDrafts.has(key))return;
  const url=URL.createObjectURL(new Blob([JSON.stringify(savedDrafts.get(key),null,2)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='groovedl-unsent-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function resetError(){const e=new Error('Server dataset reset required. Synchronization is frozen. Export unsent drafts, then reload and review the restored library.');e.status=409;e.code='reset_required';return e;}
-function freezeDataset(){if(!datasetFrozen){stashDrafts();datasetFrozen=true;}return resetError();}
+function freezeDataset(){if(!datasetFrozen){stashDrafts();datasetFrozen=true;operationEpoch++;}return resetError();}
 async function api(path,method='GET',data){
  const headers={'X-GrooveDL-Web':'1'};
- const guarded=guardedPath(path);
- if(guarded&&datasetFrozen)throw resetError();
+ const guarded=guardedPath(path), epoch=operationEpoch, session=token, owner=me?.id;
+ function checkCurrent(){if(guarded&&(epoch!==operationEpoch||session!==token||owner!==me?.id||datasetFrozen))throw datasetFrozen?resetError():new Error('Session changed; request ignored.');}
+ checkCurrent();
  const pinned=guarded?await pinnedDataset():null;
- if(guarded&&datasetFrozen)throw resetError();
- if(pinned){headers['X-GrooveDL-Deployment']=pinned.deployment_id;headers['X-GrooveDL-Generation']=pinned.generation;}
+ checkCurrent();
+ if(pinned){if(!owner)throw new Error('No pinned account');headers['X-GrooveDL-Account']=owner;headers['X-GrooveDL-Deployment']=pinned.deployment_id;headers['X-GrooveDL-Generation']=pinned.generation;}
  if(data!==undefined)headers['Content-Type']='application/json';
- const session=token;
  const r=await fetch(path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'same-origin'});
- if(pinned&&session!==token){const e=new Error('Session changed; request result ignored.');e.status=0;throw e;}
+ checkCurrent();
+ const payload=await r.json().catch(e=>{if(r.ok)throw e;return null;});
+ checkCurrent();
  if(pinned&&r.status!==401){
   const mismatch=r.headers.get('X-GrooveDL-Deployment')!==pinned.deployment_id||r.headers.get('X-GrooveDL-Generation')!==pinned.generation;
-  const reset=r.status===409&&(await r.clone().json().catch(()=>null))?.error?.code==='reset_required';
+  const reset=r.status===409&&payload?.error?.code==='reset_required';
+  if(r.status===409&&payload?.error?.code==='account_changed'){operationEpoch++;const e=new Error('Browser account changed in another tab. Sign in again to the original account.');e.status=401;throw e;}
   if(mismatch||reset)throw freezeDataset();
   if(datasetFrozen)throw resetError();
  }
  if(!r.ok){const authConflict=r.status===409&&/^\/api\/v1\/(?:web\/)?(?:register|setup)$/.test(path);const e=new Error(authConflict?'Account already exists':({400:'Invalid input',401:'Invalid credentials or expired session',403:'Access denied or invalid invitation',404:'Not found',409:'Request conflict',429:'Too many requests'})[r.status]||'Request failed ('+r.status+')');e.status=r.status;throw e;}
- return r.json();
+ checkCurrent();return payload;
 }
 function entry(parent,title,detail,action){
  const row=document.createElement('div');row.className='entry';const text=document.createElement('div');const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=detail;text.append(strong,small);row.append(text);if(action)row.append(action);parent.append(row);
 }
-function clearSession(){$('draft-recovery').hidden=true;resetSongs();resetYoutube();resetLibrary();$('show-inactive').checked=false;resetProfile();profileCursor=0;profileSelection=null;$('profile-list').replaceChildren();$('profile-count').textContent='—';$('active-profile').textContent='';$('profile-more').hidden=true;$('profile-clear-active').hidden=true;$('favourite-list').replaceChildren();$('favourite-count').textContent='—';$('favourite-form').reset();updateFavouriteFields();$('favourite-more').hidden=true;favouriteCursor=0;token='';me=null;$('dashboard').hidden=true;$('auth').hidden=false;$('logout').hidden=true;$('account').textContent='';$('invite-code').value='';$('invite-output').hidden=true;$('device-list').replaceChildren();$('user-list').replaceChildren();$('user-count').textContent='—';$('device-count').textContent='—';document.querySelectorAll('.admin').forEach(e=>e.hidden=true);}
+function clearSession(){operationEpoch++;$('draft-recovery').hidden=true;resetSongs();resetYoutube();resetLibrary();$('show-inactive').checked=false;resetProfile();profileCursor=0;profileSelection=null;$('profile-list').replaceChildren();$('profile-count').textContent='—';$('active-profile').textContent='';$('profile-more').hidden=true;$('profile-clear-active').hidden=true;$('favourite-list').replaceChildren();$('favourite-count').textContent='—';$('favourite-form').reset();updateFavouriteFields();$('favourite-more').hidden=true;favouriteCursor=0;token='';me=null;$('dashboard').hidden=true;$('auth').hidden=false;$('logout').hidden=true;$('account').textContent='';$('invite-code').value='';$('invite-output').hidden=true;$('device-list').replaceChildren();$('user-list').replaceChildren();$('user-count').textContent='—';$('device-count').textContent='—';document.querySelectorAll('.admin').forEach(e=>e.hidden=true);}
 function report(e){if(e.status===401){const preserved=stashDrafts();clearSession();$('auth-error').textContent=e.message+(preserved?' Unsent drafts retained in this tab; sign into the same account to export them. Do not reload yet.':'');}else $('notice').textContent=e.message;}
 async function refresh(){
  await loadFavourites();
@@ -73,8 +86,8 @@ function view(name){if(!me||(['users','invites'].includes(name)&&me.role!=='admi
 $('switch').onclick=()=>{registering=!registering;$('auth-title').textContent=registering?'Create account':'Welcome back';$('submit').textContent=registering?'Register':'Sign in';$('switch').textContent=registering?'Already registered? Sign in':'Have an invitation? Register';$('invite-field').hidden=!registering;$('login').elements.invitation.required=registering;$('login').elements.password.autocomplete=registering?'new-password':'current-password';$('auth-error').textContent='';};
 $('login').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;$('auth-error').textContent='';try{const f=new FormData(e.target);const data={username:f.get('username'),password:f.get('password'),device:'Web dashboard'};if(registering)data.invitation=f.get('invitation');await api('/api/v1/web/'+(registering?'register':'login'),'POST',data);e.target.reset();await restoreSession();}catch(err){if(me){report(err);}else{clearSession();$('auth-error').textContent=err.message;}}finally{$('submit').disabled=false;}};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
-$('draft-export').onclick=exportDrafts;
-$('draft-discard').onclick=()=>{const key=draftKey();if(key&&confirm('Discard retained unsent drafts?')){savedDrafts.delete(key);updateDraftNotice();}};
+$('draft-export').onclick=()=>exportDrafts().catch(report);
+$('draft-discard').onclick=async()=>{try{const key=await verifyDraftOwner();if(key&&confirm('Discard retained unsent drafts?')){savedDrafts.delete(key);updateDraftNotice();}}catch(e){report(e);}};
 window.addEventListener('beforeunload',e=>{if(savedDrafts.size){e.preventDefault();e.returnValue='';}});
 $('logout').onclick=async()=>{try{await api('/api/v1/web/logout','POST');clearSession();}catch(e){report(e);}};
 $('create-invite').onclick=async()=>{const b=$('create-invite');b.disabled=true;try{const r=await api('/api/v1/invitations','POST');$('invite-code').value=r.invitation;$('invite-output').hidden=false;}catch(e){report(e);}finally{b.disabled=false;}};
