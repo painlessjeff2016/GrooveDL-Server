@@ -164,3 +164,11 @@ const noDuration={...listen};delete noDuration.duration_ms;
 check(schema('/api/v1/history/append'),{events:[noDuration]},false);
 assert.throws(()=>exactWire(losslessParse('{"qualification_version":1,"duration_ms":null}')));
 assert.throws(()=>exactWire(losslessParse('{"qualification_version":2,"heard_ms":null}')));
+
+// Optional in v1 means absent only, never explicit null.
+const v1listen={...listen,qualification_version:1};delete v1listen.provenance;
+check(schema('/api/v1/history/append'),{events:[v1listen]});
+for(const e of [v1listen,listen])check(schema('/api/v1/history/append'),{events:[{...e,provenance:null}]},false);
+check(schema('/api/v1/history/append'),{events:[{...v1listen,provenance:'measured'}]},false);
+const noProvenance={...listen};delete noProvenance.provenance;
+check(schema('/api/v1/history/append'),{events:[noProvenance]},false);

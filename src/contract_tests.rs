@@ -281,3 +281,28 @@ async fn history_isolation_atomicity_and_unknown_delete(){
  let (_,page)=call(&app,"GET",c,Value::Null).await;assert!(page["changes"].as_array().unwrap().iter().all(|v|v["event"].is_null()));
  let (_,export)=call(&app,"GET","/api/v1/export",Value::Null).await;assert_eq!(export["listening_history"],json!([]));
 }
+
+#[tokio::test]
+async fn history_provenance_presence_matches_contract(){
+ let db=fixture_db().await;
+ let app=crate::history::routes().with_state(db);
+ let v2:Value=serde_json::from_str(include_str!("../tests/fixtures/listening-event.json")).unwrap();
+ let mut v1=v2.clone();v1["qualification_version"]=json!(1);v1.as_object_mut().unwrap().remove("provenance");
+ let p="/api/v1/history/append";let c="/api/v1/history/changes";
+ let (s,r)=call(&app,"POST",p,json!({"events":[v1.clone()]})).await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
+ let (_,before)=call(&app,"GET",c,Value::Null).await;
+ for original in [&v1,&v2]{
+  let mut invalid=original.clone();invalid["provenance"]=Value::Null;
+  assert_eq!(call(&app,"POST",p,json!({"events":[invalid]})).await.0,422);
+ }
+ let mut invalid=v1.clone();invalid["provenance"]=json!("measured");
+ assert_eq!(call(&app,"POST",p,json!({"events":[invalid]})).await.0,400);
+ let mut missing=v2.clone();missing.as_object_mut().unwrap().remove("provenance");
+ assert_eq!(call(&app,"POST",p,json!({"events":[missing]})).await.0,400);
+ let (_,after)=call(&app,"GET",c,Value::Null).await;assert_eq!(before,after);
+ let (_,r)=call(&app,"POST",p,json!({"events":[v1.clone()]})).await;assert_eq!(r["results"][0]["status"],"unchanged");
+ let mut measured=v2.clone();measured["event_id"]=json!("00000000-0000-4000-8000-000000000002");
+ let (s,r)=call(&app,"POST",p,json!({"events":[measured]})).await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
+ let mut legacy=v2.clone();legacy["event_id"]=json!("00000000-0000-4000-8000-000000000003");legacy["provenance"]=json!("legacy_qualified");legacy["duration_ms"]=Value::Null;
+ let (s,r)=call(&app,"POST",p,json!({"events":[legacy]})).await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
+}

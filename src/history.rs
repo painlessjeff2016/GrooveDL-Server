@@ -7,7 +7,9 @@ type Reply=Result<Response,StatusCode>;
 fn internal<E>(_:E)->StatusCode{StatusCode::INTERNAL_SERVER_ERROR}
 #[derive(Debug,Clone,Deserialize,Serialize,PartialEq,Eq)]
 #[serde(deny_unknown_fields)]
-struct Event{event_id:String,installation_id:String,track:MediaRef,at_ms:i64,heard_ms:i64,#[serde(deserialize_with="required_duration")] duration_ms:Option<i64>,qualification_version:i64,#[serde(default,skip_serializing_if="Option::is_none")] provenance:Option<String>}
+struct Event{event_id:String,installation_id:String,track:MediaRef,at_ms:i64,heard_ms:i64,#[serde(deserialize_with="required_duration")] duration_ms:Option<i64>,qualification_version:i64,#[serde(default,deserialize_with="nonnull_provenance",skip_serializing_if="Option::is_none")] provenance:Option<String>}
+// Missing provenance is allowed for v1; explicitly null is never valid.
+fn nonnull_provenance<'de,D:serde::Deserializer<'de>>(d:D)->Result<Option<String>,D::Error>{String::deserialize(d).map(Some)}
 fn required_duration<'de,D:serde::Deserializer<'de>>(d:D)->Result<Option<i64>,D::Error>{Option::<i64>::deserialize(d)}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
