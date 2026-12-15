@@ -291,7 +291,7 @@ $('youtube-save').onclick=async()=>{
 };
 
 let songDraft=[],songCursor=0,songQuery='',songGeneration=0;
-function resetSongs(){$('enrich-status').textContent='';$('enrich-api').checked=false;songGeneration++;songDraft=[];songCursor=0;songQuery='';$('song-file').value='';$('song-import').hidden=true;$('song-progress').textContent='';$('song-list').replaceChildren();$('song-search').value='';$('song-count').textContent='';$('song-more').hidden=true;}
+function resetSongs(){$('enrich-music').checked=false;$('enrich-limit').value='25';$('enrich-status').textContent='';$('enrich-api').checked=false;songGeneration++;songDraft=[];songCursor=0;songQuery='';$('song-file').value='';$('song-import').hidden=true;$('song-progress').textContent='';$('song-list').replaceChildren();$('song-search').value='';$('song-count').textContent='';$('song-more').hidden=true;}
 async function lookupLocal(ids,current){
  const result=Object.create(null);
  for(let i=0;i<ids.length;i+=500){if(!current())return result;const p=await api('/api/v1/import/youtube/local','POST',{ids:ids.slice(i,i+500)});Object.assign(result,p.items);}
@@ -368,19 +368,38 @@ $('song-enrich').onclick=async()=>{
   }
   status.textContent='Looking up '+candidates.size+' distinct video IDs in your music library…';
   const local=await lookupLocal([...candidates.keys()],current);if(!current())return;
+  let advancedAttempted=0,advancedCached=0;
+  if(me.role==='admin'&&$('enrich-music').checked){
+   const ids=[...candidates.keys()].filter(id=>!local[id]?.artist||!local[id]?.album);
+   const limit=Number($('enrich-limit').value)||25;
+   // Cache hits do not consume the requested network budget.
+   for(let i=0;i<ids.length&&advancedAttempted<limit;i+=5){
+    if(!current())return;
+    const batch=ids.slice(i,i+Math.min(5,limit-advancedAttempted));
+    if(batch.length<5&&i+batch.length<ids.length){/* next run can continue */}
+    status.textContent='YouTube Music: '+advancedAttempted+' network requests · '+advancedCached+' cached · '+i+' / '+ids.length+' IDs scanned';
+    try{
+     const res=await api('/api/v1/import/youtube/music','POST',{ids:batch});if(!current())return;
+     advancedAttempted+=res.attempted;advancedCached+=res.cached;
+     for(const [id,m] of Object.entries(res.items)){const old=local[id]||{};local[id]={...m,...old,title:old.title||m.title,artist:old.artist||m.artist,album:old.album||m.album,artists:old.artists?.length?old.artists:m.artists};}
+     if(res.warning){warning=res.warning;break;}
+    }catch(e){if(e.status===401)throw e;warning='YouTube Music lookup stopped; retry later.';break;}
+   }
+   warning+=' YouTube Music: '+advancedAttempted+' requests, '+advancedCached+' cache hits.';
+  }
   const unresolved=[...titleIds].filter(id=>!local[id]?.title);
   if(me.role==='admin'&&$('enrich-api').checked){
    for(let i=0;i<unresolved.length;i+=50){
     if(!current())return;
     status.textContent='Resolving missing titles '+Math.min(i+50,unresolved.length)+' / '+unresolved.length;
     try{const res=await api('/api/v1/import/youtube/resolve','POST',{ids:unresolved.slice(i,i+50)});if(!current())return;
-     if(!res.configured){warning='YouTube API key not configured.';break;}Object.assign(local,res.items);
-    }catch(e){if(e.status===401)throw e;warning='YouTube API lookup stopped; local results retained.';break;}
+     if(!res.configured){warning+=' YouTube API key not configured.';break;}Object.assign(local,res.items);
+    }catch(e){if(e.status===401)throw e;warning+=' YouTube API lookup stopped; local results retained.';break;}
    }
   }
   function enrich(t,key){
    const id=enrichmentId(t,key);if(!id||!needsEnrichment(t,id))return t;
-   const m=local[id];if(!m){missing++;return t;}
+   const m=local[id];if(!m){missing++;partial++;return t;}
    const next=mergeEnrichment(t,id,m);if(needsEnrichment(next,id))partial++;
    return next;
   }
