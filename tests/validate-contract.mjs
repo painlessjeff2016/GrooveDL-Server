@@ -91,7 +91,7 @@ for(const [title,valid] of [['\u0085',false],['\uFEFF',true]])push(lib,{...m,kin
 if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  const captures=fs.readFileSync(process.env.GROOVEDL_CONTRACT_CAPTURE,'utf8').trim().split('\n').map(JSON.parse);
  assert(captures.length>0);
- const covered=new Set(), errorCovered=new Set();
+ const covered=new Set(), errorCovered=new Set(), guardCovered=new Map();
  for(const c of captures){
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
@@ -101,6 +101,11 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
   assert(response?.content?.['application/json']?.schema,'Missing response schema: '+c.method+' '+path+' '+c.status);
   assert.match(c.content_type||'',/^application\/json(?:;|$)/i);
   if(isSync)assert(Buffer.byteLength(c.raw,'utf8')<=read('docs/capabilities.json').response_byte_limit);
+  if(c.guarded){
+   for(const [name,value] of [['X-GrooveDL-Deployment',c.expected_dataset.deployment_id],['X-GrooveDL-Generation',c.expected_dataset.generation]]){assert.equal(c.headers[name],value);check(response.headers[name].schema,value);}
+   assert.equal(c.headers['Cache-Control'],'no-store');
+   const key=c.method+' '+path;if(!guardCovered.has(key))guardCovered.set(key,new Set());guardCovered.get(key).add(c.status);
+  }
   exactWire(losslessParse(c.raw));
   check(response.content['application/json'].schema,JSON.parse(c.raw));
   if(c.status===200)covered.add(c.method+' '+path);
@@ -120,6 +125,9 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const key of ['POST /api/v1/history/append 400','GET /api/v1/history/changes 401','GET /api/v1/history/changes 400'])assert(errorCovered.has(key),key);
  for(const key of ['GET /api/v1/dataset'])assert(covered.has(key),key);
  for(const key of ['POST /api/v1/favourites/sync 409','GET /api/v1/favourites/changes 409'])assert(errorCovered.has(key),key);
+ const guardPaths=Object.entries(spec.paths).filter(([p])=>/^\/api\/v1\/(favourites|profiles|library|songs|media\/mappings|history)(\/|$)/.test(p));
+ for(const [p,ops] of guardPaths)for(const method of Object.keys(ops)){const key=method.toUpperCase()+' '+p;const statuses=guardCovered.get(key);assert(statuses,key);for(const code of [200,401,409])assert(statuses.has(code),key+' '+code);assert(statuses.has(400)||statuses.has(422),key+' handler error');}
+ console.log('Production guard header validation: '+guardCovered.size+' routes');
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }
 

@@ -1,27 +1,66 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let token='', me=null, registering=false, favouriteCursor=0;
-let datasetPromise=null;
+let datasetPromise=null, datasetPin=null, datasetFrozen=false;
+const savedDrafts=new Map();
 function guardedPath(path){return /^\/api\/v1\/(favourites|profiles|library|songs|media\/mappings|history)(?:[/?]|$)/.test(path);}
 function pinnedDataset(){
- if(!datasetPromise)datasetPromise=fetch('/api/v1/dataset',{cache:'no-store',credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('Cannot discover dataset');return r.json();}).catch(e=>{datasetPromise=null;throw e;});
+ if(!datasetPromise)datasetPromise=fetch('/api/v1/dataset',{cache:'no-store',credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('Cannot discover dataset');return r.json();}).then(id=>{datasetPin=id;return id;}).catch(e=>{datasetPromise=null;throw e;});
  return datasetPromise;
 }
+function draftKey(){return me&&datasetPin?JSON.stringify([location.origin,datasetPin.deployment_id,me.id]):null;}
+function formValues(id,names){const f=$(id).elements;return Object.fromEntries(names.map(n=>[n,f[n].value]));}
+function stashDrafts(){
+ const key=draftKey();if(!key)return false;
+ const favourite=formValues('favourite-form',['kind','title','artist','isrc']);
+ const profile=formValues('profile-form',['name','genres','artists','notes']);
+ const playlist=formValues('playlist-form',['name','description']);
+ const tracks=Array.from($('playlist-tracks').children).map(row=>({...row.track,title:row.querySelector('[data-title]').value,artist:row.querySelector('[data-artist]').value}));
+ const drafts={};
+ if(favourite.title||favourite.artist||favourite.isrc)drafts.favourite=favourite;
+ if(editingProfile||Object.values(profile).some(Boolean))drafts.profile={fields:profile,original:editingProfile};
+ if(playlistDraft?.revision||playlist.name||playlist.description||tracks.length)drafts.playlist={fields:playlist,original:playlistDraft,tracks};
+ if(settingsDirty)drafts.preferences={fields:formValues('settings-form',['provider','quality']),original:settingsRecord};
+ if(youtubeDraft.length)drafts.youtube={destination:$('youtube-destination').value,playlists:youtubeDraft};
+ if(songDraft.length)drafts.songs=songDraft;
+ if(!Object.keys(drafts).length)return savedDrafts.has(key);
+ const previous=savedDrafts.get(key)||[];
+ previous.push(structuredClone({format:'groovedl-unsent-drafts',account_id:me.id,dataset:datasetPin,drafts}));
+ savedDrafts.set(key,previous);updateDraftNotice();return true;
+}
+function updateDraftNotice(){const key=draftKey();$('draft-recovery').hidden=!key||!savedDrafts.has(key);}
+function exportDrafts(){
+ const key=draftKey();if(!key||!savedDrafts.has(key))return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(savedDrafts.get(key),null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='groovedl-unsent-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function resetError(){const e=new Error('Server dataset reset required. Synchronization is frozen. Export unsent drafts, then reload and review the restored library.');e.status=409;e.code='reset_required';return e;}
+function freezeDataset(){if(!datasetFrozen){stashDrafts();datasetFrozen=true;}return resetError();}
 async function api(path,method='GET',data){
  const headers={'X-GrooveDL-Web':'1'};
- const pinned=guardedPath(path)?await pinnedDataset():null;
+ const guarded=guardedPath(path);
+ if(guarded&&datasetFrozen)throw resetError();
+ const pinned=guarded?await pinnedDataset():null;
+ if(guarded&&datasetFrozen)throw resetError();
  if(pinned){headers['X-GrooveDL-Deployment']=pinned.deployment_id;headers['X-GrooveDL-Generation']=pinned.generation;}
  if(data!==undefined)headers['Content-Type']='application/json';
+ const session=token;
  const r=await fetch(path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'same-origin'});
- if(pinned&&r.status!==401&&(r.headers.get('X-GrooveDL-Deployment')!==pinned.deployment_id||r.headers.get('X-GrooveDL-Generation')!==pinned.generation)){const e=new Error('Server dataset changed. Save any unsent edits separately, then reload the page and review the restored library.');e.status=409;throw e;}
- if(!r.ok){const e=new Error(({400:'Invalid input',401:'Invalid credentials or expired session',403:'Access denied or invalid invitation',404:'Not found',409:'Account already exists',429:'Too many requests'})[r.status]||'Request failed ('+r.status+')');e.status=r.status;throw e;}
+ if(pinned&&session!==token){const e=new Error('Session changed; request result ignored.');e.status=0;throw e;}
+ if(pinned&&r.status!==401){
+  const mismatch=r.headers.get('X-GrooveDL-Deployment')!==pinned.deployment_id||r.headers.get('X-GrooveDL-Generation')!==pinned.generation;
+  const reset=r.status===409&&(await r.clone().json().catch(()=>null))?.error?.code==='reset_required';
+  if(mismatch||reset)throw freezeDataset();
+  if(datasetFrozen)throw resetError();
+ }
+ if(!r.ok){const authConflict=r.status===409&&/^\/api\/v1\/(?:web\/)?(?:register|setup)$/.test(path);const e=new Error(authConflict?'Account already exists':({400:'Invalid input',401:'Invalid credentials or expired session',403:'Access denied or invalid invitation',404:'Not found',409:'Request conflict',429:'Too many requests'})[r.status]||'Request failed ('+r.status+')');e.status=r.status;throw e;}
  return r.json();
 }
 function entry(parent,title,detail,action){
  const row=document.createElement('div');row.className='entry';const text=document.createElement('div');const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=detail;text.append(strong,small);row.append(text);if(action)row.append(action);parent.append(row);
 }
-function clearSession(){resetSongs();resetYoutube();resetLibrary();$('show-inactive').checked=false;resetProfile();profileCursor=0;profileSelection=null;$('profile-list').replaceChildren();$('profile-count').textContent='—';$('active-profile').textContent='';$('profile-more').hidden=true;$('profile-clear-active').hidden=true;$('favourite-list').replaceChildren();$('favourite-count').textContent='—';$('favourite-form').reset();updateFavouriteFields();$('favourite-more').hidden=true;favouriteCursor=0;token='';me=null;$('dashboard').hidden=true;$('auth').hidden=false;$('logout').hidden=true;$('account').textContent='';$('invite-code').value='';$('invite-output').hidden=true;$('device-list').replaceChildren();$('user-list').replaceChildren();$('user-count').textContent='—';$('device-count').textContent='—';document.querySelectorAll('.admin').forEach(e=>e.hidden=true);}
-function report(e){if(e.status===401){clearSession();$('auth-error').textContent=e.message;}else $('notice').textContent=e.message;}
+function clearSession(){$('draft-recovery').hidden=true;resetSongs();resetYoutube();resetLibrary();$('show-inactive').checked=false;resetProfile();profileCursor=0;profileSelection=null;$('profile-list').replaceChildren();$('profile-count').textContent='—';$('active-profile').textContent='';$('profile-more').hidden=true;$('profile-clear-active').hidden=true;$('favourite-list').replaceChildren();$('favourite-count').textContent='—';$('favourite-form').reset();updateFavouriteFields();$('favourite-more').hidden=true;favouriteCursor=0;token='';me=null;$('dashboard').hidden=true;$('auth').hidden=false;$('logout').hidden=true;$('account').textContent='';$('invite-code').value='';$('invite-output').hidden=true;$('device-list').replaceChildren();$('user-list').replaceChildren();$('user-count').textContent='—';$('device-count').textContent='—';document.querySelectorAll('.admin').forEach(e=>e.hidden=true);}
+function report(e){if(e.status===401){const preserved=stashDrafts();clearSession();$('auth-error').textContent=e.message+(preserved?' Unsent drafts retained in this tab; sign into the same account to export them. Do not reload yet.':'');}else $('notice').textContent=e.message;}
 async function refresh(){
  await loadFavourites();
  await loadProfiles();
@@ -34,6 +73,9 @@ function view(name){if(!me||(['users','invites'].includes(name)&&me.role!=='admi
 $('switch').onclick=()=>{registering=!registering;$('auth-title').textContent=registering?'Create account':'Welcome back';$('submit').textContent=registering?'Register':'Sign in';$('switch').textContent=registering?'Already registered? Sign in':'Have an invitation? Register';$('invite-field').hidden=!registering;$('login').elements.invitation.required=registering;$('login').elements.password.autocomplete=registering?'new-password':'current-password';$('auth-error').textContent='';};
 $('login').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;$('auth-error').textContent='';try{const f=new FormData(e.target);const data={username:f.get('username'),password:f.get('password'),device:'Web dashboard'};if(registering)data.invitation=f.get('invitation');await api('/api/v1/web/'+(registering?'register':'login'),'POST',data);e.target.reset();await restoreSession();}catch(err){if(me){report(err);}else{clearSession();$('auth-error').textContent=err.message;}}finally{$('submit').disabled=false;}};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+$('draft-export').onclick=exportDrafts;
+$('draft-discard').onclick=()=>{const key=draftKey();if(key&&confirm('Discard retained unsent drafts?')){savedDrafts.delete(key);updateDraftNotice();}};
+window.addEventListener('beforeunload',e=>{if(savedDrafts.size){e.preventDefault();e.returnValue='';}});
 $('logout').onclick=async()=>{try{await api('/api/v1/web/logout','POST');clearSession();}catch(e){report(e);}};
 $('create-invite').onclick=async()=>{const b=$('create-invite');b.disabled=true;try{const r=await api('/api/v1/invitations','POST');$('invite-code').value=r.invitation;$('invite-output').hidden=false;}catch(e){report(e);}finally{b.disabled=false;}};
 $('copy-invite').onclick=async()=>{try{await navigator.clipboard.writeText($('invite-code').value);$('notice').textContent='Invitation copied.';}catch{ $('invite-code').select();$('notice').textContent='Copy the selected code manually.';}};
@@ -146,7 +188,7 @@ async function restoreSession(){
  $('auth').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
  $('account').textContent=me.username;$('welcome').textContent='Welcome back, '+me.username+'.';
  document.querySelectorAll('.admin').forEach(el=>el.hidden=me.role!=='admin');
- $('user-metric').hidden=me.role!=='admin';view('overview');await refresh();
+ $('user-metric').hidden=me.role!=='admin';updateDraftNotice();view('overview');await refresh();
 }
 async function loadDevices(){
  const session=token,devices=await api('/api/v1/devices');if(!session||token!==session)return;

@@ -10,6 +10,7 @@ jobs:
           node-version: '22'
       - run: npm install --prefix tests --ignore-scripts --no-audit --no-fund
       - run: node tests/validate-contract.mjs
+      - run: node tests/browser-drafts.mjs
   rust:
     runs-on: ubuntu-latest
     steps:

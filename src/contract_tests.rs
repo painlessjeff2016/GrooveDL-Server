@@ -324,6 +324,7 @@ async fn dataset_guard_rejects_old_generation_and_preserves_identity(){
  let r=app.clone().oneshot(b.body(Body::from(body.to_string())).unwrap()).await.unwrap();
  let s=r.status();let headers=r.headers().clone();let bytes=to_bytes(r.into_body(),20*1024*1024).await.unwrap();let v:Value=serde_json::from_slice(&bytes).unwrap();
  assert!(headers.contains_key(DEPLOYMENT)&&headers.contains_key(GENERATION));
+ assert_eq!(headers["cache-control"],"no-store");
  if let Ok(file)=std::env::var("GROOVEDL_CONTRACT_CAPTURE"){use std::io::Write;let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();writeln!(f,"{}",json!({"method":method,"path":path,"status":s.as_u16(),"content_type":headers["content-type"].to_str().unwrap(),"raw":String::from_utf8_lossy(&bytes)})).unwrap();}
  (s,v)
  }
@@ -336,4 +337,38 @@ async fn dataset_guard_rejects_old_generation_and_preserves_identity(){
  let (_,r)=request(&app,"GET","/api/v1/favourites/changes",Some(&second),Value::Null,"Bearer contract-token").await;assert_eq!(r["changes"],json!([]));
  let (s,r)=request(&app,"POST",p,Some(&second),m,"Bearer contract-token").await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
  std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
+async fn production_dataset_guard_matrix_and_reused_revision(){
+ use crate::dataset::{Dataset,DEPLOYMENT,GENERATION};
+ let db=fixture_db().await;
+ let current=Dataset::fresh();let old=Dataset{deployment_id:current.deployment_id.clone(),generation:uuid::Uuid::new_v4().to_string()};
+ let app=crate::dataset::protect(crate::dataset::sync_routes(),db.clone(),current.clone()).with_state(db);
+ async fn probe(app:&Router,id:&Dataset,pin:Option<&Dataset>,method:&str,path:&str,token:&str,body:Value)->(StatusCode,Value){
+ let mut b=Request::builder().method(method).uri(path).header("authorization",token).header("content-type","application/json");
+ if let Some(pin)=pin{b=b.header(DEPLOYMENT,pin.deployment_id.as_str()).header(GENERATION,pin.generation.as_str());}
+ let response=app.clone().oneshot(b.body(Body::from(body.to_string())).unwrap()).await.unwrap();
+ let s=response.status();let h=response.headers().clone();
+ assert_eq!(h[DEPLOYMENT].to_str().unwrap(),id.deployment_id);assert_eq!(h[GENERATION].to_str().unwrap(),id.generation);assert_eq!(h["cache-control"],"no-store");
+ let bytes=to_bytes(response.into_body(),20*1024*1024).await.unwrap();let v:Value=serde_json::from_slice(&bytes).unwrap();
+ if let Ok(file)=std::env::var("GROOVEDL_CONTRACT_CAPTURE"){use std::io::Write;let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();writeln!(f,"{}",json!({"method":method,"path":path,"status":s.as_u16(),"content_type":h["content-type"].to_str().unwrap(),"raw":String::from_utf8_lossy(&bytes),"guarded":true,"expected_dataset":id,"headers":{"X-GrooveDL-Deployment":h[DEPLOYMENT].to_str().unwrap(),"X-GrooveDL-Generation":h[GENERATION].to_str().unwrap(),"Cache-Control":h["cache-control"].to_str().unwrap()}})).unwrap();}
+ (s,v)
+ }
+ let mut routes=Vec::new();
+ for resource in ["favourites","profiles","library","songs"]{let p=format!("/api/v1/{resource}");routes.push(("GET",p.clone(),Value::Null));routes.push(("GET",format!("{p}/changes"),Value::Null));routes.push(("POST",format!("{p}/sync"),json!({"changes":[]})));}
+ for (method,path,body) in [("POST","/api/v1/media/mappings/set",json!({"source":{"provider":"youtube","kind":"track","id":"AAAAAAAAAAA"},"target":{"provider":"tido","kind":"track","id":"test"},"base_revision":0})),("POST","/api/v1/media/mappings/lookup",json!({"sources":[]})),("GET","/api/v1/media/mappings/changes",Value::Null),("POST","/api/v1/history/append",json!({"events":[]})),("POST","/api/v1/history/delete",json!({"event_ids":[]})),("GET","/api/v1/history/changes",Value::Null)]{routes.push((method,path.to_owned(),body));}
+ for (method,path,body) in routes{
+ for pin in [None,Some(&old)]{let (s,v)=probe(&app,&current,pin,method,&path,"Bearer contract-token",body.clone()).await;assert_eq!(s,409);assert_eq!(v["error"]["code"],"reset_required");}
+ assert_eq!(probe(&app,&current,Some(&old),method,&path,"Bearer invalid",body.clone()).await.0,401);
+ assert_eq!(probe(&app,&current,Some(&current),method,&path,"Bearer contract-token",body).await.0,200);
+ let (method,path,body)=if method=="GET"{("GET",format!("{path}?after=-1"),Value::Null)}else{("POST",path,json!({"invalid":true}))};
+ let (s,_)=probe(&app,&current,Some(&current),method,&path,"Bearer contract-token",body).await;assert!(s==400||s==422);
+ }
+ let p="/api/v1/favourites/sync";
+ let mutation=json!({"changes":[{"key":"track:reused","kind":"track","base_revision":0,"deleted":false,"metadata":{"title":"Restored new record"}}]});
+ let (_,v)=probe(&app,&current,Some(&current),"POST",p,"Bearer contract-token",mutation).await;let rev=v["results"][0]["revision"].as_i64().unwrap();
+ let delete=json!({"changes":[{"key":"track:reused","kind":"track","base_revision":rev,"deleted":true,"metadata":{}}]});
+ assert_eq!(probe(&app,&current,Some(&old),"POST",p,"Bearer contract-token",delete).await.0,409);
+ let (_,v)=probe(&app,&current,Some(&current),"GET","/api/v1/favourites","Bearer contract-token",Value::Null).await;assert_eq!(v["items"][0]["metadata"]["title"],"Restored new record");
 }
