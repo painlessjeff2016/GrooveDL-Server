@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.1.2-draft",
+    "version": "0.1.3-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -130,13 +130,15 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "cursor": {
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -147,34 +149,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -186,7 +268,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ],
@@ -219,7 +302,8 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -230,34 +314,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -269,7 +433,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ]
@@ -314,7 +479,8 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "x-int64": true,
-                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                                "format": "int64"
                               }
                             }
                           },
@@ -355,34 +521,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -449,13 +695,15 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "cursor": {
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -476,34 +724,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -515,7 +843,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ],
@@ -555,7 +884,8 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -566,34 +896,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -605,7 +1015,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ]
@@ -650,7 +1061,8 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "x-int64": true,
-                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                                "format": "int64"
                               }
                             }
                           },
@@ -698,34 +1110,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -805,13 +1297,15 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "cursor": {
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -822,34 +1316,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -861,7 +1435,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ],
@@ -901,7 +1476,8 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -912,34 +1488,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -951,7 +1607,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ]
@@ -996,7 +1653,8 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "x-int64": true,
-                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                                "format": "int64"
                               }
                             }
                           },
@@ -1044,34 +1702,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1144,13 +1882,15 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "cursor": {
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -1161,34 +1901,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1200,7 +2020,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           },
           {
@@ -1240,7 +2061,8 @@
                       "type": "integer",
                       "minimum": 0,
                       "x-int64": true,
-                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                      "format": "int64"
                     },
                     "has_more": {
                       "type": "boolean"
@@ -1251,34 +2073,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1290,7 +2192,8 @@
               "minimum": 0,
               "default": 0,
               "x-int64": true,
-              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+              "format": "int64"
             }
           }
         ]
@@ -1335,7 +2238,8 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "x-int64": true,
-                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                                "format": "int64"
                               }
                             }
                           },
@@ -1376,34 +2280,114 @@
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1951,7 +2935,8 @@
             "type": "integer",
             "minimum": 1,
             "x-int64": true,
-            "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+            "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+            "format": "int64"
           }
         }
       },
@@ -1984,7 +2969,8 @@
             "type": "integer",
             "minimum": 0,
             "x-int64": true,
-            "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
+            "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+            "format": "int64"
           }
         }
       },
@@ -2853,6 +3839,9 @@
                 "type": "null"
               }
             ]
+          },
+          "structured_error_scope": {
+            "const": "sync_resources_only"
           }
         },
         "required": [
@@ -2864,7 +3853,8 @@
           "features",
           "blocking_issues",
           "cursor_retention",
-          "response_byte_limit"
+          "response_byte_limit",
+          "structured_error_scope"
         ]
       },
       "Device": {
@@ -2930,6 +3920,41 @@
           "expires_at",
           "expired"
         ]
+      },
+      "SyncError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "invalid_request",
+                  "unauthorized",
+                  "forbidden",
+                  "not_found",
+                  "conflict",
+                  "body_too_large",
+                  "unsupported_media_type",
+                  "invalid_json",
+                  "rate_limited",
+                  "response_budget_exceeded",
+                  "internal_error"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     }
   }

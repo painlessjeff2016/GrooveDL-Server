@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.1.2-draft",
+  "contract_version": "0.1.3-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -50,7 +50,7 @@
     "dataset_generation": false,
     "listening_history": false,
     "provider_identity": false,
-    "structured_errors": false,
+    "structured_errors": true,
     "revision_journals": true,
     "tombstones": true
   },
@@ -63,5 +63,6 @@
     6
   ],
   "cursor_retention": "no_automatic_expiry",
-  "response_byte_limit": null
+  "response_byte_limit": 20971520,
+  "structured_error_scope": "sync_resources_only"
 }

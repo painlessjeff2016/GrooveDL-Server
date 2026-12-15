@@ -4,6 +4,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const spec=read('docs/openapi.yaml'), fixture=read('tests/fixtures/sync-example.json');
 const ajv=new Ajv2020({strict:false,allErrors:true});
+// Standard OpenAPI width hint; exact bounds checked on original tokens below.
+ajv.addFormat('int64',true);
 const document={$id:'https://groovedl.invalid/contract',components:spec.components};
 ajv.addSchema(document);
 const resolve=s=>JSON.parse(JSON.stringify(s).replaceAll('"#/components/schemas/','"https://groovedl.invalid/contract#/components/schemas/'));
@@ -63,7 +65,7 @@ function exactWire(v){
  if(!v||typeof v!=='object'||isLosslessNumber(v))return;
  for(const [k,x] of Object.entries(v)){
   if(k==='metadata')continue;
-  if(['revision','base_revision','cursor'].includes(k))exactInt(x);
+  if(['revision','base_revision','cursor','count'].includes(k))exactInt(x);
   else exactWire(x);
  }
 }
@@ -103,3 +105,9 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const key of ['GET /api/v1/capabilities','GET /api/v1/devices','DELETE /api/v1/devices/{id}','POST /api/v1/devices/revoke-others','DELETE /api/v1/devices/inactive','POST /api/v1/logout'])assert(covered.has(key),key);
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes');
 }
+
+// Regression: an otherwise valid captured list must reject overflowing count.
+const countOverflow='{"items":[],"count":10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"cursor":0,"has_more":false}';
+assert.throws(()=>exactWire(losslessParse(countOverflow)));
+exactWire(losslessParse('{"items":[],"count":9223372036854775807,"cursor":0,"has_more":false}'));
+exactWire(losslessParse('{"metadata":{"count":10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}'));

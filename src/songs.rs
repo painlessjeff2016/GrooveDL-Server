@@ -4,7 +4,7 @@ use serde_json::{json,Value};
 use sqlx::{SqlitePool,FromRow};
 use crate::auth::identity;
 
-type Reply=Result<Json<Value>,StatusCode>;
+type Reply=Result<axum::response::Response,StatusCode>;
 fn internal<E>(_:E)->StatusCode{StatusCode::INTERNAL_SERVER_ERROR}
 #[derive(Deserialize)]
 struct Pull { #[serde(default)] after:i64, #[serde(default)] q:String }
@@ -37,7 +37,7 @@ async fn pull(State(db):State<SqlitePool>,headers:HeaderMap,Query(p):Query<Pull>
     let more=rows.len()>200;
     let changes=rows.into_iter().take(200).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
     let cursor=changes.last().map(|c|c.revision).unwrap_or(p.after);
-    Ok(Json(json!({"changes":changes,"cursor":cursor,"has_more":more})))
+    crate::sync_response::encode(json!({"changes":changes,"cursor":cursor,"has_more":more}))
 }
 async fn list(State(db):State<SqlitePool>,headers:HeaderMap,Query(p):Query<Pull>)->Reply{
     let (user,_,_,_)=identity(&db,&headers).await?;
@@ -49,7 +49,7 @@ async fn list(State(db):State<SqlitePool>,headers:HeaderMap,Query(p):Query<Pull>
     let more=rows.len()>200;
     let items=rows.into_iter().take(200).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
     let cursor=items.last().map(|c|c.revision).unwrap_or(p.after);
-    Ok(Json(json!({"items":items,"count":count,"cursor":cursor,"has_more":more})))
+    crate::sync_response::encode(json!({"items":items,"count":count,"cursor":cursor,"has_more":more}))
 }
 async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)->Reply{
     let (user,_,_,_)=identity(&db,&headers).await?;
@@ -81,14 +81,16 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
             .bind(&user).bind(&m.key).bind(&m.kind).bind(&encoded).bind(m.deleted).bind(revision).execute(&mut *tx).await.map_err(internal)?;
         results.push(json!({"key":m.key,"status":"applied","revision":revision}));
     }
+    let response=crate::sync_response::encode(json!({"results":results}))?;
     tx.commit().await.map_err(internal)?;
-    Ok(Json(json!({"results":results})))
+    Ok(response)
 }
 pub fn routes()->Router<SqlitePool>{
     Router::new().route("/api/v1/songs",get(list))
         .route("/api/v1/songs/changes",get(pull))
         .route("/api/v1/songs/sync",post(push))
         .layer(DefaultBodyLimit::max(2*1024*1024))
+        .layer(axum::middleware::from_fn(crate::sync_response::errors))
 }
 #[cfg(test)]
 mod tests{

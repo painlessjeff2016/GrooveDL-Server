@@ -1,3 +1,4 @@
+mod sync_response;
 mod capabilities;
 #[cfg(test)] mod contract_tests;
 mod music_resolver;

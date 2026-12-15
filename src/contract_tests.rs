@@ -122,3 +122,28 @@ fn int64_and_rust_whitespace_boundaries(){
  }
  assert!("\u{0085}".trim().is_empty());assert!(!"\u{feff}".trim().is_empty());
 }
+
+#[tokio::test]
+async fn bounded_conflicts_rollback_and_structured_errors(){
+ async fn call(app:&Router,method:&str,path:&str,body:Value)->(StatusCode,Value){
+ let req=Request::builder().method(method).uri(path).header("authorization","Bearer contract-token").header("content-type","application/json").body(Body::from(body.to_string())).unwrap();
+ let r=app.clone().oneshot(req).await.unwrap();let s=r.status();let b=to_bytes(r.into_body(),20*1024*1024).await.unwrap();(s,serde_json::from_slice(&b).unwrap())
+ }
+ let db=fixture_db().await;
+ let app=crate::library::routes().with_state(db);
+ let p="/api/v1/library/sync";
+ for i in 0..3{
+ let m=json!({"key":format!("playlist:large{i}"),"kind":"playlist","base_revision":0,"deleted":false,"metadata":{"name":"Large","tracks":[],"padding":"x".repeat(7*1024*1024)}});
+ let (s,_)=call(&app,"POST",p,json!({"changes":[m]})).await;assert_eq!(s,200);
+ }
+ let mut changes=vec![json!({"key":"playlist:rollback","kind":"playlist","base_revision":0,"deleted":false,"metadata":{"name":"Rollback","tracks":[]}})];
+ for i in 0..3{changes.push(json!({"key":format!("playlist:large{i}"),"kind":"playlist","base_revision":0,"deleted":false,"metadata":{"name":"Conflict","tracks":[]}}));}
+ let (s,e)=call(&app,"POST",p,json!({"changes":changes})).await;
+ assert_eq!(s,507);assert_eq!(e["error"]["code"],"response_budget_exceeded");
+ let (s,page)=call(&app,"GET","/api/v1/library/changes",Value::Null).await;assert_eq!(s,200);assert_eq!(page["changes"].as_array().unwrap().len(),2);assert_eq!(page["has_more"],true);
+ let cursor=page["cursor"].as_i64().unwrap();
+ let (_,page)=call(&app,"GET",&format!("/api/v1/library/changes?after={cursor}"),Value::Null).await;
+ assert_eq!(page["changes"].as_array().unwrap().len(),1);assert_eq!(page["has_more"],false);
+ let (s,e)=call(&app,"POST",p,json!({"changes":[{"invalid":true}]})).await;assert_eq!(s,422);assert_eq!(e["error"]["code"],"invalid_json");
+ let (s,e)=call(&app,"GET","/api/v1/library?after=-1",Value::Null).await;assert_eq!(s,400);assert_eq!(e["error"]["code"],"invalid_request");
+}
