@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.4.2-draft",
+  "contract_version": "0.4.3-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -94,7 +94,7 @@
       "legacy_qualified"
     ]
   },
-  "server_version": "0.8.7-alpha.2",
+  "server_version": "0.8.7-alpha.3",
   "dataset_identity": {
     "endpoint": "/api/v1/dataset",
     "deployment_header": "X-GrooveDL-Deployment",
