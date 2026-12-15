@@ -17,9 +17,10 @@ async fn export(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Response,
     let favourites=records(&mut tx,&user,"SELECT favourite_key,kind,metadata,revision FROM favourites WHERE user_id=? AND deleted=0 ORDER BY revision").await?;
     let profiles=records(&mut tx,&user,"SELECT profile_key,kind,metadata,revision FROM profiles WHERE user_id=? AND deleted=0 ORDER BY revision").await?;
     let library=records(&mut tx,&user,"SELECT library_key,kind,metadata,revision FROM library WHERE user_id=? AND deleted=0 ORDER BY revision").await?;
+    let songs=records(&mut tx,&user,"SELECT song_key,kind,metadata,revision FROM songs WHERE user_id=? AND deleted=0 ORDER BY revision").await?;
     let exported_at:String=sqlx::query_scalar("SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now')").fetch_one(&mut *tx).await.map_err(internal)?;
     tx.commit().await.map_err(internal)?;
-    let body=serde_json::to_vec_pretty(&json!({"format":"groovedl-personal-export","format_version":1,"exported_at":exported_at,"favourites":favourites,"profiles":profiles,"library":library})).map_err(internal)?;
+    let body=serde_json::to_vec_pretty(&json!({"format":"groovedl-personal-export","format_version":1,"exported_at":exported_at,"favourites":favourites,"profiles":profiles,"library":library,"songs":songs})).map_err(internal)?;
     Ok(([(header::CONTENT_TYPE,"application/json"),(header::CONTENT_DISPOSITION,"attachment; filename=groovedl-library.json"),(header::CACHE_CONTROL,"no-store"),(header::X_CONTENT_TYPE_OPTIONS,"nosniff")],body).into_response())
 }
 pub fn routes()->Router<SqlitePool>{Router::new().route("/api/v1/export",get(export))}

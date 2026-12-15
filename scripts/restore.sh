@@ -23,7 +23,7 @@ docker compose run --rm --no-deps -T --entrypoint sh server -ec '
     old=$(sqlite3 -batch -bail -readonly "$db" "SELECT version||hex(checksum) FROM _sqlx_migrations WHERE success=1 ORDER BY version;")
     new=$(sqlite3 -batch -bail -readonly "$incoming" "SELECT version||hex(checksum) FROM _sqlx_migrations WHERE success=1 ORDER BY version;")
     [ -n "$old" ] && [ "$old" = "$new" ]
-    for table in users devices favourites profiles library favourite_changes profile_changes library_changes; do
+    for table in users devices favourites profiles library favourite_changes profile_changes library_changes songs song_changes; do
         sqlite3 -batch -bail -readonly "$incoming" "SELECT count(*) FROM $table;" >/dev/null
     done
     safety=$(mktemp /data/pre-restore.XXXXXX)
