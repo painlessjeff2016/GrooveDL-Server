@@ -39,16 +39,18 @@ async fn discover(State(id):State<Dataset>)->Response{
 pub fn routes(id:Dataset)->Router<SqlitePool>{Router::new().route("/api/v1/dataset",get(discover)).with_state(id)}
 #[derive(Clone)]
 struct Guard{db:SqlitePool,id:Dataset}
+fn header_matches(headers:&HeaderMap,name:&str,value:&str)->bool{
+ let mut all=headers.get_all(name).iter();
+ all.next().and_then(|v|v.to_str().ok())==Some(value)&&all.next().is_none()
+}
 async fn guard(State(s):State<Guard>,req:Request,next:Next)->Response{
+ // Request body is Send but not Sync; borrow only the owned header clone across await.
+ let headers=req.headers().clone();
  // Authenticate first: restoration can also invalidate sessions, independently of generation.
- let mut response=if let Err(status)=crate::auth::identity(&s.db,req.headers()).await{
+ let mut response=if let Err(status)=crate::auth::identity(&s.db,&headers).await{
  (status,Json(json!({"error":{"code":if status==StatusCode::UNAUTHORIZED{"unauthorized"}else{"internal_error"},"message":"Synchronization authentication failed."}}))).into_response()
  }else{
- let header_matches=|name:&str,value:&str|{
- let mut all=req.headers().get_all(name).iter();
- all.next().and_then(|v|v.to_str().ok())==Some(value)&&all.next().is_none()
- };
- if !header_matches(DEPLOYMENT,&s.id.deployment_id)||!header_matches(GENERATION,&s.id.generation){
+ if !header_matches(&headers,DEPLOYMENT,&s.id.deployment_id)||!header_matches(&headers,GENERATION,&s.id.generation){
  (StatusCode::CONFLICT,Json(json!({"error":{"code":"reset_required","message":"Dataset identity changed or is missing. Stop synchronization and reconcile before retrying."},"dataset":s.id}))).into_response()
  }else{next.run(req).await}
  };
