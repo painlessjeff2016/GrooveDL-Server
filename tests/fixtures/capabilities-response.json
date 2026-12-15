@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.2.1-draft",
+  "contract_version": "0.3.0-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -48,7 +48,7 @@
   },
   "features": {
     "dataset_generation": false,
-    "listening_history": false,
+    "listening_history": true,
     "provider_identity": true,
     "structured_errors": true,
     "revision_journals": true,
@@ -77,5 +77,14 @@
     "page": 200,
     "request_bytes": 131072
   },
-  "server_version": "0.8.5-alpha.1"
+  "listening_history": {
+    "schema_version": 1,
+    "qualification_version": 1,
+    "batch": 100,
+    "page": 200,
+    "request_bytes": 262144,
+    "retention": "until_explicit_deletion",
+    "timestamp_unit": "unix_ms"
+  },
+  "server_version": "0.8.6"
 }

@@ -202,3 +202,29 @@ async fn mapping_contract_capture_paging_and_export(){
  let (s,_)=call(&app,"POST",lookup,json!({"sources":[source,source]})).await;assert_eq!(s,400);
  let (s,_)=call(&app,"GET",&format!("{changes}?after=-1"),Value::Null).await;assert_eq!(s,400);
 }
+
+#[tokio::test]
+async fn history_retry_privacy_and_paging(){
+ let db=fixture_db().await;
+ let app=crate::history::routes().merge(crate::backups::routes()).with_state(db.clone());
+ let e:Value=serde_json::from_str(include_str!("../tests/fixtures/listening-event.json")).unwrap();
+ let p="/api/v1/history/append";let c="/api/v1/history/changes";let d="/api/v1/history/delete";
+ let (s,r)=call(&app,"POST",p,json!({"events":[e.clone()]})).await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");let rev=r["results"][0]["revision"].clone();
+ let (_,r)=call(&app,"POST",p,json!({"events":[e.clone()]})).await;assert_eq!(r["results"][0]["status"],"unchanged");assert_eq!(r["results"][0]["revision"],rev);
+ let mut changed=e.clone();changed["heard_ms"]=json!(31000);
+ let (_,r)=call(&app,"POST",p,json!({"events":[changed]})).await;assert_eq!(r["results"][0]["status"],"conflict");
+ let mut invalid=e.clone();invalid["heard_ms"]=json!(1);
+ let (s,_)=call(&app,"POST",p,json!({"events":[invalid]})).await;assert_eq!(s,400);
+ for start in [2,102,202]{
+ let events:Vec<_>=(start..(start+100).min(206)).map(|i|{let mut v=e.clone();v["event_id"]=json!(format!("00000000-0000-4000-8000-{i:012}"));v}).collect();
+ let (s,r)=call(&app,"POST",p,json!({"events":events})).await;assert_eq!(s,200);assert!(r["results"].as_array().unwrap().iter().all(|x|x["status"]=="applied"));
+ }
+ let (_,page)=call(&app,"GET",c,Value::Null).await;assert_eq!(page["changes"].as_array().unwrap().len(),200);assert_eq!(page["has_more"],true);
+ let (_,page)=call(&app,"GET",&format!("{c}?after={}",page["cursor"]),Value::Null).await;assert_eq!(page["changes"].as_array().unwrap().len(),5);
+ let (_,r)=call(&app,"POST",d,json!({"event_ids":[e["event_id"]]})).await;assert_eq!(r["results"][0]["status"],"deleted");
+ let (_,r)=call(&app,"POST",p,json!({"events":[e.clone()]})).await;assert_eq!(r["results"][0]["status"],"deleted");
+ let (_,page)=call(&app,"GET",c,Value::Null).await;assert_eq!(page["changes"][0]["deleted"],true);assert!(page["changes"][0]["event"].is_null());
+ let (_,export)=call(&app,"GET","/api/v1/export",Value::Null).await;assert_eq!(export["listening_history"].as_array().unwrap().len(),204);
+ let (s,_)=call_raw(&app,"GET",c,"Bearer invalid","application/json",String::new(),true).await;assert_eq!(s,401);
+ let (s,_)=call(&app,"GET",&format!("{c}?after=-1"),Value::Null).await;assert_eq!(s,400);
+}

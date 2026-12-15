@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.2.1-draft",
+    "version": "0.3.0-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -3353,6 +3353,449 @@
           }
         ]
       }
+    },
+    "/api/v1/history/append": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "event_id": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                          },
+                          "status": {
+                            "enum": [
+                              "applied",
+                              "unchanged",
+                              "conflict",
+                              "deleted"
+                            ]
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "format": "int64",
+                            "x-int64": true,
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "event_id",
+                          "status",
+                          "revision"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "events": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/components/schemas/ListenEvent"
+                    }
+                  }
+                },
+                "required": [
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/delete": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "event_id": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                          },
+                          "status": {
+                            "enum": [
+                              "deleted"
+                            ]
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "format": "int64",
+                            "x-int64": true,
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "event_id",
+                          "status",
+                          "revision"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event_ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    }
+                  }
+                },
+                "required": [
+                  "event_ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/changes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "$ref": "#/components/schemas/ListenChange"
+                      }
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "x-int64": true,
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "changes",
+                    "cursor",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Structured sync error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "x-int64": true,
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4340,6 +4783,41 @@
               "page",
               "request_bytes"
             ]
+          },
+          "listening_history": {
+            "type": "object",
+            "properties": {
+              "schema_version": {
+                "const": 1
+              },
+              "qualification_version": {
+                "const": 1
+              },
+              "batch": {
+                "const": 100
+              },
+              "page": {
+                "const": 200
+              },
+              "request_bytes": {
+                "const": 262144
+              },
+              "retention": {
+                "const": "until_explicit_deletion"
+              },
+              "timestamp_unit": {
+                "const": "unix_ms"
+              }
+            },
+            "required": [
+              "schema_version",
+              "qualification_version",
+              "batch",
+              "page",
+              "request_bytes",
+              "retention",
+              "timestamp_unit"
+            ]
           }
         },
         "required": [
@@ -4353,7 +4831,8 @@
           "cursor_retention",
           "response_byte_limit",
           "structured_error_scope",
-          "media_identity"
+          "media_identity",
+          "listening_history"
         ]
       },
       "Device": {
@@ -4578,6 +5057,114 @@
               "target",
               "state",
               "revision"
+            ]
+          }
+        ]
+      },
+      "ListenEvent": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "installation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TidoTrackRef"
+          },
+          "at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "x-int64": true,
+            "minimum": 1
+          },
+          "heard_ms": {
+            "type": "integer",
+            "format": "int64",
+            "x-int64": true,
+            "minimum": 1,
+            "maximum": 86400000
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "x-int64": true,
+            "minimum": 1,
+            "maximum": 86400000
+          },
+          "qualification_version": {
+            "const": 1
+          }
+        },
+        "required": [
+          "event_id",
+          "installation_id",
+          "track",
+          "at_ms",
+          "heard_ms",
+          "duration_ms",
+          "qualification_version"
+        ],
+        "additionalProperties": false,
+        "description": "Client-qualified actual playing time, at least min(30000, ceil(duration_ms/2)); at_ms <= server UTC now +24h. Server cannot attest actual playback. Stable UUID v4."
+      },
+      "ListenChange": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              },
+              "event_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "deleted": {
+                "const": false
+              },
+              "event": {
+                "$ref": "#/components/schemas/ListenEvent"
+              }
+            },
+            "required": [
+              "revision",
+              "event_id",
+              "deleted",
+              "event"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              },
+              "event_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "deleted": {
+                "const": true
+              },
+              "event": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "revision",
+              "event_id",
+              "deleted",
+              "event"
             ]
           }
         ]

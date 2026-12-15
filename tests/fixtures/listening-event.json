@@ -1,0 +1,13 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000001",
+  "installation_id": "00000000-0000-4000-8000-000000000099",
+  "track": {
+    "provider": "tido",
+    "kind": "track",
+    "id": "radio:opaque-id"
+  },
+  "at_ms": 1760000000000,
+  "heard_ms": 30000,
+  "duration_ms": 180000,
+  "qualification_version": 1
+}

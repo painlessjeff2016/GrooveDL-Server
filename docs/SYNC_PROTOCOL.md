@@ -1,4 +1,4 @@
-# Sync protocol — draft 0.2.1
+# Sync protocol — draft 0.3.0
 Current server contract, incorporating hardening.1–4. Android baseline c010628. This describes existing wire behavior, not agreement on future semantics. **No live Android synchronization until mobile_sync_ready is true and both sides approve.**
 
 ## Transport and discovery
@@ -48,3 +48,6 @@ App auth requests use Axum's default 2 MiB JSON limit. Username is ASCII 3–64 
 
 ## Media identity extension
 See MEDIA_IDENTITY.md for independent mapping journal and structured mapping errors. The existing structured_error_scope describes the four original sync resources; mapping routes also use the same envelope and response budget. No live sync authorization.
+
+## Listening history extension
+See LISTENING_HISTORY.md for independent journal, immutable events, deduplication and deletion. History endpoints use structured sync errors and the 20 MiB response budget. Live sync remains gated.

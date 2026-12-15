@@ -65,7 +65,7 @@ function exactWire(v){
  if(!v||typeof v!=='object'||isLosslessNumber(v))return;
  for(const [k,x] of Object.entries(v)){
   if(k==='metadata')continue;
-  if(['revision','base_revision','cursor','count'].includes(k))exactInt(x);
+  if(['revision','base_revision','cursor','count','at_ms','heard_ms','duration_ms'].includes(k))exactInt(x);
   else exactWire(x);
  }
 }
@@ -94,7 +94,7 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const c of captures){
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
-  const isSync=[fav,prof,lib,song,'/api/v1/media/mappings'].some(p=>path===p||path.startsWith(p+'/'));
+  const isSync=[fav,prof,lib,song,'/api/v1/media/mappings','/api/v1/history'].some(p=>path===p||path.startsWith(p+'/'));
   if(c.status!==200&&!isSync)continue; // Auth errors deliberately outside structured scope.
   const response=spec.paths[path][c.method.toLowerCase()].responses[String(c.status)];
   assert(response?.content?.['application/json']?.schema,'Missing response schema: '+c.method+' '+path+' '+c.status);
@@ -115,6 +115,8 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  assert(errorCovered.has('POST '+lib+'/sync 507'),'Missing rollback error capture');
  for(const key of ['POST /api/v1/media/mappings/set','POST /api/v1/media/mappings/lookup','GET /api/v1/media/mappings/changes'])assert(covered.has(key),key);
  for(const key of ['POST /api/v1/media/mappings/set 422','POST /api/v1/media/mappings/set 400','POST /api/v1/media/mappings/lookup 400','GET /api/v1/media/mappings/changes 401','GET /api/v1/media/mappings/changes 400'])assert(errorCovered.has(key),key);
+ for(const key of ['POST /api/v1/history/append','POST /api/v1/history/delete','GET /api/v1/history/changes'])assert(covered.has(key),key);
+ for(const key of ['POST /api/v1/history/append 400','GET /api/v1/history/changes 401','GET /api/v1/history/changes 400'])assert(errorCovered.has(key),key);
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }
 
@@ -136,3 +138,8 @@ check(setSchema,{source:media.source,target:null,base_revision:0});
 check(setSchema,{source:media.source,base_revision:0},false);
 for(const id of media.valid_ids)check(setSchema,{source:media.source,target:{...media.target,id},base_revision:0});
 for(const id of [...media.invalid_ids,'a'.repeat(241)])check(setSchema,{source:media.source,target:{...media.target,id},base_revision:0},false);
+
+const listen=read('tests/fixtures/listening-event.json');
+check(schema('/api/v1/history/append'),{events:[listen]});
+check(schema('/api/v1/history/append'),{events:[{...listen,track:media.source}]},false);
+check(schema('/api/v1/history/append'),{events:[{...listen,event_id:'bad'}]},false);

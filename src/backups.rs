@@ -20,9 +20,11 @@ async fn export(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Response,
     let songs=records(&mut tx,&user,"SELECT song_key,kind,metadata,revision FROM songs WHERE user_id=? AND deleted=0 ORDER BY revision").await?;
     let mapping_rows=sqlx::query_as::<_,(String,String,i64)>("SELECT source_id,target_id,revision FROM media_mappings WHERE user_id=? AND target_id IS NOT NULL ORDER BY revision").bind(&user).fetch_all(&mut *tx).await.map_err(internal)?;
     let media_mappings:Vec<Value>=mapping_rows.into_iter().map(|(source,target,revision)|json!({"source":{"provider":"youtube","kind":"track","id":source},"target":{"provider":"tido","kind":"track","id":target},"state":"user_confirmed","revision":revision})).collect();
+    let history_rows=sqlx::query_as::<_,(i64,String)>("SELECT revision,event_json FROM listening_events WHERE user_id=? AND event_json IS NOT NULL ORDER BY revision").bind(&user).fetch_all(&mut *tx).await.map_err(internal)?;
+    let listening_history=history_rows.into_iter().map(|(revision,raw)|serde_json::from_str::<Value>(&raw).map(|event|json!({"revision":revision,"event":event}))).collect::<Result<Vec<_>,_>>().map_err(internal)?;
     let exported_at:String=sqlx::query_scalar("SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now')").fetch_one(&mut *tx).await.map_err(internal)?;
     tx.commit().await.map_err(internal)?;
-    let body=serde_json::to_vec_pretty(&json!({"format":"groovedl-personal-export","format_version":1,"exported_at":exported_at,"favourites":favourites,"profiles":profiles,"library":library,"songs":songs,"media_mappings":media_mappings})).map_err(internal)?;
+    let body=serde_json::to_vec_pretty(&json!({"format":"groovedl-personal-export","format_version":1,"exported_at":exported_at,"favourites":favourites,"profiles":profiles,"library":library,"songs":songs,"media_mappings":media_mappings,"listening_history":listening_history})).map_err(internal)?;
     Ok(([(header::CONTENT_TYPE,"application/json"),(header::CONTENT_DISPOSITION,"attachment; filename=groovedl-library.json"),(header::CACHE_CONTROL,"no-store"),(header::X_CONTENT_TYPE_OPTIONS,"nosniff")],body).into_response())
 }
 pub fn routes()->Router<SqlitePool>{Router::new().route("/api/v1/export",get(export))}
