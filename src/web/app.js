@@ -21,7 +21,7 @@ async function refresh(){
  if(me.role==='admin'){const users=await api('/api/v1/users');$('user-count').textContent=users.length;$('user-list').replaceChildren();for(const u of users)entry($('user-list'),u.username,u.role+' · '+u.created_at);}
  try{const h=await api('/health');$('health').textContent='● Operational · v'+h.version+' · SQLite';$('health').className='good';}catch(e){$('health').textContent='Health check failed';$('health').className='';}
 }
-function view(name){if(!me||(['users','invites'].includes(name)&&me.role!=='admin'))return;for(const v of ['overview','devices','users','invites','favourites','profiles','playlists','settings'])$(v).hidden=v!==name;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('heading').textContent=({overview:'Overview',devices:'My devices',users:'Users',invites:'Invitations',favourites:'Favourites',profiles:'Taste profiles',playlists:'Playlists',settings:'Preferences'})[name];$('notice').textContent='';if(name==='favourites')loadFavourites().catch(report);if(name==='profiles')loadProfiles().catch(report);if(name==='devices')loadDevices().catch(report);if(name==='playlists'||name==='settings')loadLibrary().catch(report);}
+function view(name){if(!me||(['users','invites'].includes(name)&&me.role!=='admin'))return;for(const v of ['overview','devices','users','invites','favourites','profiles','playlists','settings','backups'])$(v).hidden=v!==name;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('heading').textContent=({overview:'Overview',devices:'My devices',users:'Users',invites:'Invitations',favourites:'Favourites',profiles:'Taste profiles',playlists:'Playlists',settings:'Preferences',backups:'Backups'})[name];$('notice').textContent='';if(name==='favourites')loadFavourites().catch(report);if(name==='profiles')loadProfiles().catch(report);if(name==='devices')loadDevices().catch(report);if(name==='playlists'||name==='settings')loadLibrary().catch(report);}
 $('switch').onclick=()=>{registering=!registering;$('auth-title').textContent=registering?'Create account':'Welcome back';$('submit').textContent=registering?'Register':'Sign in';$('switch').textContent=registering?'Already registered? Sign in':'Have an invitation? Register';$('invite-field').hidden=!registering;$('login').elements.invitation.required=registering;$('login').elements.password.autocomplete=registering?'new-password':'current-password';$('auth-error').textContent='';};
 $('login').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;$('auth-error').textContent='';try{const f=new FormData(e.target);const data={username:f.get('username'),password:f.get('password'),device:'Web dashboard'};if(registering)data.invitation=f.get('invitation');await api('/api/v1/web/'+(registering?'register':'login'),'POST',data);e.target.reset();await restoreSession();}catch(err){if(me){report(err);}else{clearSession();$('auth-error').textContent=err.message;}}finally{$('submit').disabled=false;}};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
@@ -224,3 +224,14 @@ $('settings-refresh').onclick=()=>{if(settingsDirty&&!confirm('Discard unsaved p
 $('library-refresh').onclick=()=>loadLibrary().catch(report);
 resetPlaylist();
 restoreSession().catch(e=>{if(e.status!==401)report(e);});
+
+$('personal-export').onclick=async()=>{
+ const b=$('personal-export');b.disabled=true;const session=token;
+ try{
+  const r=await fetch('/api/v1/export',{headers:{'X-GrooveDL-Web':'1'},credentials:'same-origin',cache:'no-store'});
+  if(!r.ok){const e=new Error('Export failed ('+r.status+')');e.status=r.status;throw e;}
+  const blob=await r.blob();if(!session||session!==token)return;
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='groovedl-library.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('notice').textContent='Library export prepared.';
+ }catch(e){report(e);}finally{b.disabled=false;}
+};
