@@ -1,5 +1,5 @@
 # Integration status
-Server 0.8.4+hardening.1 / draft contract 0.1.1. Android baseline c010628. Live synchronization blocked.
+Server 0.8.4+hardening.2 / draft contract 0.1.2. Android baseline c010628. Live synchronization blocked.
 | Issue | Status | Target |
 |---|---|---|
 | #1 | Draft API, discovery, server fixtures/tests committed; review corrections implemented; awaiting CI and Codex re-review; response budgets/errors remain open | 0.8.4 |

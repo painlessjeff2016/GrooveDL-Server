@@ -53,3 +53,53 @@ assert.throws(()=>custom('songs',{changes:[{...m,key:'youtube:AAAAAAAAAAA',metad
 assert.throws(()=>custom('library',{changes:[{...m,kind:'playlist',metadata:{name:'P',tracks:[{id:'x',title:'A'},{id:'x',title:'B'}]}}]}));
 assert.throws(()=>custom('favourites',{changes:[m,m]}));
 console.log('Contract fixtures, negative schemas and custom UTF-8/identity checks passed');
+
+// Raw numeric tokens are parsed losslessly before Ajv sees rounded numbers.
+// Only wire-level revision/cursor fields are subject to the i64 rule; metadata is opaque.
+import {parse as losslessParse, isLosslessNumber} from 'lossless-json';
+function exactInt(v){assert(isLosslessNumber(v));assert(/^(0|[1-9][0-9]*)$/.test(v.value));assert(BigInt(v.value)<=9223372036854775807n);}
+function exactWire(v){
+ if(Array.isArray(v)){v.forEach(exactWire);return;}
+ if(!v||typeof v!=='object'||isLosslessNumber(v))return;
+ for(const [k,x] of Object.entries(v)){
+  if(k==='metadata')continue;
+  if(['revision','base_revision','cursor'].includes(k))exactInt(x);
+  else exactWire(x);
+ }
+}
+for(const b of read('tests/fixtures/int64-boundaries.json')){
+ const raw='{"base_revision":'+b.raw+'}';
+ if(b.valid){const parsed=losslessParse(raw);exactWire(parsed);assert.equal(parsed.base_revision.value,b.raw);}
+ else assert.throws(()=>exactWire(losslessParse(raw)));
+}
+const blank=/^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]*$/u;
+for(const [p,mutation,field] of [
+ [fav,m,'title'],
+ [song,{...m,key:'youtube:AAAAAAAAAAA',metadata:{title:'X',youtube_id:'AAAAAAAAAAA'}},'title'],
+ [prof,{...m,kind:'profile',metadata:{name:'X'}},'name'],
+ [lib,{...m,kind:'playlist',metadata:{name:'X',tracks:[]}},'name']
+]){
+ for(const [value,valid] of [['\u0085',false],['\uFEFF',true],[' \u2000',false]]){
+  assert.equal(!blank.test(value),valid);
+  push(p,{...mutation,metadata:{...mutation.metadata,[field]:value}},valid);
+ }
+}
+for(const [title,valid] of [['\u0085',false],['\uFEFF',true]])push(lib,{...m,kind:'playlist',metadata:{name:'P',tracks:[{id:'x',title}]}},valid);
+if(process.env.GROOVEDL_CONTRACT_CAPTURE){
+ const captures=fs.readFileSync(process.env.GROOVEDL_CONTRACT_CAPTURE,'utf8').trim().split('\n').map(JSON.parse);
+ assert(captures.length>0);
+ const covered=new Set();
+ for(const c of captures){
+  if(c.status!==200)continue;
+  const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
+  if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
+  exactWire(losslessParse(c.raw));
+  check(schema(path,c.method.toLowerCase(),false),JSON.parse(c.raw));
+  covered.add(c.method+' '+path);
+ }
+ for(const p of [fav,prof,lib,song]){
+  for(const [method,suffix] of [['GET',''],['GET','/changes'],['POST','/sync']])assert(covered.has(method+' '+p+suffix),method+' '+p+suffix);
+ }
+ for(const key of ['GET /api/v1/capabilities','GET /api/v1/devices','DELETE /api/v1/devices/{id}','POST /api/v1/devices/revoke-others','DELETE /api/v1/devices/inactive','POST /api/v1/logout'])assert(covered.has(key),key);
+ console.log('Actual HTTP response schemas validated: '+covered.size+' routes');
+}

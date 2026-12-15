@@ -5,7 +5,13 @@ use tower::ServiceExt;
 async fn call(app:&Router,method:&str,path:&str,body:Value)->(StatusCode,Value){
  let req=Request::builder().method(method).uri(path).header("authorization","Bearer contract-token").header("content-type","application/json").body(Body::from(body.to_string())).unwrap();
  let r=app.clone().oneshot(req).await.unwrap();let s=r.status();
- let b=to_bytes(r.into_body(),20*1024*1024).await.unwrap();(s,serde_json::from_slice(&b).unwrap_or(Value::Null))
+ let b=to_bytes(r.into_body(),20*1024*1024).await.unwrap();
+ if let Ok(file)=std::env::var("GROOVEDL_CONTRACT_CAPTURE"){
+ use std::io::Write;
+ let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();
+ writeln!(f,"{}",json!({"method":method,"path":path,"status":s.as_u16(),"raw":String::from_utf8_lossy(&b)})).unwrap();
+ }
+ (s,serde_json::from_slice(&b).unwrap_or(Value::Null))
 }
 #[tokio::test]
 async fn large_collections_paging_replay_and_conflicts(){
@@ -61,4 +67,58 @@ async fn atomic_validation_mixed_results_and_tombstone_restore(){
  let (s,_)=call(&app,"POST","/api/v1/logout",Value::Null).await;assert_eq!(s,StatusCode::OK);
  let (s,_)=call(&app,"POST","/api/v1/logout",Value::Null).await;assert_eq!(s,StatusCode::UNAUTHORIZED);
  let (s,_)=call(&app,"GET","/api/v1/me",Value::Null).await;assert_eq!(s,StatusCode::UNAUTHORIZED);
+}
+
+async fn fixture_db()->sqlx::SqlitePool{
+ let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+ sqlx::migrate!().run(&db).await.unwrap();
+ sqlx::query("INSERT INTO users(id,username,password_hash) VALUES('contract','contract','unused'),('other','other','unused')").execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,created_at) VALUES('contract-device','contract','Test',?,'2026-01-01 00:00:00'),('other-device','other','Other','other-hash','2026-01-01 00:00:00')").bind(hex::encode(Sha256::digest(b"contract-token"))).execute(&db).await.unwrap();
+ db
+}
+#[tokio::test]
+async fn executable_auth_fixtures(){
+ let f:Value=serde_json::from_str(include_str!("../tests/fixtures/auth-example.json")).unwrap();
+ for c in f["cases"].as_array().unwrap(){
+ let db=fixture_db().await;
+ match c["setup"].as_str().unwrap(){
+ "revoked"=>{sqlx::query("UPDATE devices SET revoked_at=CURRENT_TIMESTAMP WHERE id='contract-device'").execute(&db).await.unwrap();},
+ "throttled"=>{sqlx::query("INSERT INTO auth_limits(scope,attempts,expires_at) VALUES('login:user:contract',5,unixepoch()+300)").execute(&db).await.unwrap();},
+ "two"|"inactive"=>{sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('second','contract','Second','second-hash')").execute(&db).await.unwrap();if c["setup"]=="inactive"{sqlx::query("UPDATE devices SET revoked_at=CURRENT_TIMESTAMP WHERE id='second'").execute(&db).await.unwrap();}},
+ "valid"=>{},_=>panic!("unknown setup")
+ }
+ let app=crate::auth::routes().with_state(db);
+ let (s,mut result)=call(&app,c["method"].as_str().unwrap(),c["path"].as_str().unwrap(),c["body"].clone()).await;
+ assert_eq!(s.as_u16() as u64,c["expected_status"].as_u64().unwrap(),"{}",c["name"]);
+ if let Some(expected)=c.get("response"){
+ if c["name"]=="devices"{assert!(result[0]["last_seen_at"].is_string());result[0].as_object_mut().unwrap().remove("last_seen_at");}
+ assert_eq!(&result,expected,"{}",c["name"]);
+ }
+ }
+}
+#[tokio::test]
+async fn runtime_contract_capture_and_boundaries(){
+ let db=fixture_db().await;
+ let app=crate::favourites::routes().merge(crate::profiles::routes()).merge(crate::library::routes()).merge(crate::songs::routes()).merge(crate::auth::routes()).merge(crate::capabilities::routes()).with_state(db);
+ for (resource,kind,key,metadata) in [
+ ("favourites","track","track:x",json!({"title":"Song"})),
+ ("profiles","profile","profile:x",json!({"name":"Profile"})),
+ ("library","playlist","playlist:x",json!({"name":"Playlist","tracks":[]})),
+ ("songs","track","youtube:AAAAAAAAAAA",json!({"title":"Song","youtube_id":"AAAAAAAAAAA"}))
+ ]{
+ let path=format!("/api/v1/{resource}");
+ let (s,_)=call(&app,"POST",&format!("{path}/sync"),json!({"changes":[{"key":key,"kind":kind,"base_revision":0,"deleted":false,"metadata":metadata}]})).await;assert_eq!(s,200);
+ for suffix in ["","/changes"]{let (s,_)=call(&app,"GET",&format!("{path}{suffix}"),Value::Null).await;assert_eq!(s,200);}
+ }
+ let (s,_)=call(&app,"GET","/api/v1/capabilities",Value::Null).await;assert_eq!(s,200);
+ let (s,_)=call(&app,"DELETE","/api/v1/devices/contract-device",Value::Null).await;assert_eq!(s,200);
+}
+#[test]
+fn int64_and_rust_whitespace_boundaries(){
+ let fixture:Value=serde_json::from_str(include_str!("../tests/fixtures/int64-boundaries.json")).unwrap();
+ for b in fixture.as_array().unwrap(){
+ let parsed=serde_json::from_str::<i64>(b["raw"].as_str().unwrap()).ok().is_some_and(|n|n>=0);
+ assert_eq!(parsed,b["valid"].as_bool().unwrap());
+ }
+ assert!("\u{0085}".trim().is_empty());assert!(!"\u{feff}".trim().is_empty());
 }

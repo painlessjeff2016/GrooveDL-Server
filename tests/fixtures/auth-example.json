@@ -2,19 +2,26 @@
   "cases": [
     {
       "name": "revoked token",
+      "setup": "revoked",
       "method": "GET",
       "path": "/api/v1/me",
       "expected_status": 401
     },
     {
       "name": "throttle",
+      "setup": "throttled",
       "method": "POST",
       "path": "/api/v1/login",
-      "expected_status": 429,
-      "retry": "backoff; no guaranteed Retry-After"
+      "body": {
+        "username": "contract",
+        "password": "synthetic-password",
+        "device": "Test"
+      },
+      "expected_status": 429
     },
     {
       "name": "logout",
+      "setup": "valid",
       "method": "POST",
       "path": "/api/v1/logout",
       "expected_status": 200,
@@ -24,15 +31,55 @@
     },
     {
       "name": "repeated logout",
+      "setup": "revoked",
       "method": "POST",
       "path": "/api/v1/logout",
       "expected_status": 401
     },
     {
       "name": "cross-user revoke",
+      "setup": "valid",
       "method": "DELETE",
       "path": "/api/v1/devices/other-device",
       "expected_status": 404
+    },
+    {
+      "name": "devices",
+      "setup": "valid",
+      "method": "GET",
+      "path": "/api/v1/devices",
+      "expected_status": 200,
+      "response": [
+        {
+          "id": "contract-device",
+          "name": "Test",
+          "created_at": "2026-01-01 00:00:00",
+          "revoked_at": null,
+          "session_kind": "app",
+          "expires_at": null,
+          "expired": false
+        }
+      ]
+    },
+    {
+      "name": "revoke others",
+      "setup": "two",
+      "method": "POST",
+      "path": "/api/v1/devices/revoke-others",
+      "expected_status": 200,
+      "response": {
+        "revoked": 1
+      }
+    },
+    {
+      "name": "inactive cleanup",
+      "setup": "inactive",
+      "method": "DELETE",
+      "path": "/api/v1/devices/inactive",
+      "expected_status": 200,
+      "response": {
+        "removed": 1
+      }
     }
   ]
 }

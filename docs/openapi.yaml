@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.1.0-draft",
+    "version": "0.1.2-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -128,13 +128,15 @@
                     },
                     "count": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -181,9 +183,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ],
@@ -214,8 +217,9 @@
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -262,9 +266,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ]
@@ -307,8 +312,9 @@
                               },
                               "revision": {
                                 "type": "integer",
-                                "format": "int64",
-                                "minimum": 1
+                                "minimum": 1,
+                                "x-int64": true,
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                               }
                             }
                           },
@@ -441,13 +447,15 @@
                     },
                     "count": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -504,9 +512,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ],
@@ -544,8 +553,9 @@
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -592,9 +602,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ]
@@ -637,8 +648,9 @@
                               },
                               "revision": {
                                 "type": "integer",
-                                "format": "int64",
-                                "minimum": 1
+                                "minimum": 1,
+                                "x-int64": true,
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                               }
                             }
                           },
@@ -791,13 +803,15 @@
                     },
                     "count": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -844,9 +858,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ],
@@ -884,8 +899,9 @@
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -932,9 +948,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ]
@@ -977,8 +994,9 @@
                               },
                               "revision": {
                                 "type": "integer",
-                                "format": "int64",
-                                "minimum": 1
+                                "minimum": 1,
+                                "x-int64": true,
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                               }
                             }
                           },
@@ -1124,13 +1142,15 @@
                     },
                     "count": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -1177,9 +1197,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           },
           {
@@ -1217,8 +1238,9 @@
                     },
                     "cursor": {
                       "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
+                      "minimum": 0,
+                      "x-int64": true,
+                      "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                     },
                     "has_more": {
                       "type": "boolean"
@@ -1265,9 +1287,10 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int64",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "x-int64": true,
+              "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
             }
           }
         ]
@@ -1310,8 +1333,9 @@
                               },
                               "revision": {
                                 "type": "integer",
-                                "format": "int64",
-                                "minimum": 1
+                                "minimum": 1,
+                                "x-int64": true,
+                                "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
                               }
                             }
                           },
@@ -1925,8 +1949,9 @@
           },
           "revision": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "minimum": 1,
+            "x-int64": true,
+            "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
           }
         }
       },
@@ -1957,8 +1982,9 @@
           },
           "base_revision": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "x-int64": true,
+            "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding."
           }
         }
       },
@@ -1969,7 +1995,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
-            "pattern": "\\S"
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
           }
         },
         "required": [
@@ -1983,7 +2009,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "pattern": "\\S"
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
           }
         },
         "required": [
@@ -2017,7 +2043,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "pattern": "\\S"
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
           },
           "tracks": {
             "type": "array",
@@ -2034,7 +2060,7 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512,
-                  "pattern": "\\S"
+                  "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
                 }
               },
               "required": [
@@ -2059,7 +2085,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 2048,
-            "pattern": "\\S"
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
           },
           "youtube_id": {
             "type": "string",

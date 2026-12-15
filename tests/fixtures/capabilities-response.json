@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.1.1-draft",
+  "contract_version": "0.1.2-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -64,5 +64,5 @@
   ],
   "cursor_retention": "no_automatic_expiry",
   "response_byte_limit": null,
-  "server_version": "0.8.4+hardening.1"
+  "server_version": "0.8.4+hardening.2"
 }

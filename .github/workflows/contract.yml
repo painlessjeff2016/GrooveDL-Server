@@ -14,4 +14,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix tests --ignore-scripts --no-audit --no-fund
       - run: cargo test -- --test-threads=1
+        env:
+          GROOVEDL_CONTRACT_CAPTURE: ${{ runner.temp }}/groovedl-responses.jsonl
+      - run: node tests/validate-contract.mjs
+        env:
+          GROOVEDL_CONTRACT_CAPTURE: ${{ runner.temp }}/groovedl-responses.jsonl
