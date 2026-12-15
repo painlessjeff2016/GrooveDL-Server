@@ -82,6 +82,466 @@
           "enabled": false
         }
       }
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "lossless_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "remote": {
+        "schema_version": 1,
+        "quality_intent": "hires_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "conflicts": [
+        "quality_intent"
+      ]
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "lossless_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "remote": {
+        "schema_version": 1,
+        "quality_intent": "lossless_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "b": [
+            1,
+            2
+          ],
+          "a": null
+        }
+      },
+      "expected": {
+        "schema_version": 1,
+        "quality_intent": "lossless_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "base": {
+        "schema_version": 1
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "standard"
+      },
+      "remote": {
+        "schema_version": 1,
+        "quality_intent": null
+      },
+      "conflicts": [
+        "quality_intent"
+      ]
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "future_quality"
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "future_quality",
+        "provider_preference": "tido"
+      },
+      "remote": {
+        "schema_version": 1,
+        "quality_intent": "future_quality",
+        "extension": {
+          "nested": [
+            null,
+            1
+          ]
+        }
+      },
+      "expected": {
+        "schema_version": 1,
+        "quality_intent": "future_quality",
+        "provider_preference": "tido",
+        "extension": {
+          "nested": [
+            null,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "lossless_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "remote": null,
+      "blocked": "remote_deleted"
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "lossless_preferred",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "remote": {
+        "schema_version": 2,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "blocked": "unsupported_version"
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "remote": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "expected": {
+        "schema_version": 1,
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "base": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            3
+          ]
+        }
+      },
+      "remote": {
+        "schema_version": 1,
+        "quality_intent": "standard",
+        "provider_preference": "automatic",
+        "extension": {
+          "a": null,
+          "b": [
+            4
+          ]
+        }
+      },
+      "conflicts": [
+        "extension"
+      ]
+    }
+  ],
+  "quality_cases": [
+    {
+      "intent": "hires_preferred",
+      "manifest": [
+        "HIGH",
+        "LOSSLESS",
+        "MAX"
+      ],
+      "local": "LOSSLESS",
+      "expected": [
+        "LOSSLESS",
+        "HIGH"
+      ]
+    },
+    {
+      "intent": "immersive_preferred",
+      "manifest": [
+        "MAX",
+        "LOSSLESS"
+      ],
+      "local": "LOSSLESS",
+      "expected": [
+        "LOSSLESS"
+      ]
+    },
+    {
+      "intent": "automatic",
+      "manifest": [
+        "HIGH",
+        "LOSSLESS"
+      ],
+      "local": "LOSSLESS",
+      "expected": [
+        "LOSSLESS"
+      ]
+    },
+    {
+      "intent": "future_quality",
+      "manifest": [
+        "HIGH"
+      ],
+      "local": "LOSSLESS",
+      "expected": []
+    },
+    {
+      "intent": "data_saver",
+      "manifest": [
+        "HIGH"
+      ],
+      "local": "HIGH",
+      "expected": []
+    }
+  ],
+  "quality_mapping": {
+    "automatic": null,
+    "data_saver": [
+      "LOW"
+    ],
+    "standard": [
+      "HIGH",
+      "LOW"
+    ],
+    "lossless_preferred": [
+      "LOSSLESS",
+      "HIGH",
+      "LOW"
+    ],
+    "hires_preferred": [
+      "HIRES",
+      "LOSSLESS",
+      "HIGH"
+    ],
+    "immersive_preferred": null
+  },
+  "reserved_keys": [
+    "password",
+    "passwordhash",
+    "token",
+    "accesstoken",
+    "refreshtoken",
+    "authorization",
+    "cookie",
+    "credentials",
+    "apikey",
+    "secret",
+    "clientsecret",
+    "addonurl",
+    "addonurls",
+    "mediaurl",
+    "streamurl",
+    "downloadurl",
+    "serverurl",
+    "syncurl",
+    "synctoken",
+    "eclipseprofile",
+    "playbackcheckpoint",
+    "queue",
+    "audiorouting",
+    "outputdevice",
+    "downloadpath",
+    "cache",
+    "updater",
+    "installsettings",
+    "continueplaying"
+  ],
+  "rule_cases": [
+    {
+      "credits": [
+        {
+          "provider": "tido",
+          "kind": "artist",
+          "id": "artist:example-01",
+          "display_name": "Changed spelling"
+        }
+      ],
+      "genres": [],
+      "expected": {
+        "excluded": false,
+        "weight": 4
+      }
+    },
+    {
+      "credits": [
+        {
+          "provider": "tido",
+          "kind": "artist",
+          "id": "artist:OTHER",
+          "display_name": "Example Artist"
+        }
+      ],
+      "genres": [],
+      "expected": {
+        "excluded": false,
+        "weight": 0
+      }
+    },
+    {
+      "credits": [
+        {
+          "display_name": "Example Artist"
+        }
+      ],
+      "genres": [
+        "grunge"
+      ],
+      "expected": {
+        "excluded": false,
+        "weight": 3
+      }
+    },
+    {
+      "credits": [
+        {
+          "provider": "tido",
+          "kind": "artist",
+          "id": "artist:example-01"
+        }
+      ],
+      "genres": [
+        " DANCE "
+      ],
+      "expected": {
+        "excluded": true,
+        "weight": 0
+      }
     }
   ]
 }
