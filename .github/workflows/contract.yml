@@ -11,6 +11,7 @@ jobs:
       - run: npm install --prefix tests --ignore-scripts --no-audit --no-fund
       - run: node tests/validate-contract.mjs
       - run: node tests/browser-drafts.mjs
+      - run: node tests/taste-preferences-draft.mjs
   rust:
     runs-on: ubuntu-latest
     steps:

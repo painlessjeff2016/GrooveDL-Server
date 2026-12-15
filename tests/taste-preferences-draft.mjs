@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const s=read('docs/taste-preferences-v1.schema.json'), f=read('tests/fixtures/taste-preferences-v1.json');
+const ajv=new Ajv2020({strict:false,allErrors:true});ajv.addSchema(s);
+const profile=ajv.compile({$ref:s.$id+'#/$defs/Profile'}), prefs=ajv.compile({$ref:s.$id+'#/$defs/Preferences'});
+assert(profile(f.profile),JSON.stringify(profile.errors));assert(prefs(f.preferences),JSON.stringify(prefs.errors));
+assert(!profile(f.legacy_profile));assert(!prefs(f.legacy_preferences));
+const p=structuredClone(f.profile);p.artist_rules[0].artist.provider='youtube';assert(!profile(p));
+p.artist_rules[0].artist.provider='tido';p.artist_rules[0].weight=0;assert(!profile(p));
+p.artist_rules[0].weight=3;p.artist_rules[0].action='exclude';assert(!profile(p));delete p.artist_rules[0].weight;assert(profile(p));
+assert(!prefs({...f.preferences,quality_intent:'MAX'}));assert(!prefs({...f.preferences,schema_version:2}));
+console.log('Proposed taste/preferences v1 authoring schema fixtures passed');

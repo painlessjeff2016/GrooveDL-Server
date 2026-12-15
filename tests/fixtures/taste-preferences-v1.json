@@ -1,0 +1,87 @@
+{
+  "profile": {
+    "schema_version": 1,
+    "name": "Grunge",
+    "notes": "Synthetic example",
+    "artist_rules": [
+      {
+        "artist": {
+          "provider": "tido",
+          "kind": "artist",
+          "id": "artist:example-01"
+        },
+        "display_name": "Example Artist",
+        "action": "include",
+        "weight": 4
+      }
+    ],
+    "genre_rules": [
+      {
+        "genre": "grunge",
+        "action": "include",
+        "weight": 3
+      },
+      {
+        "genre": "dance",
+        "action": "exclude"
+      }
+    ]
+  },
+  "preferences": {
+    "schema_version": 1,
+    "provider_preference": "automatic",
+    "quality_intent": "lossless_preferred",
+    "future_safe_setting": {
+      "enabled": true
+    }
+  },
+  "legacy_profile": {
+    "name": "Old profile",
+    "artists": [
+      "Example Artist"
+    ],
+    "genres": [
+      "grunge"
+    ]
+  },
+  "legacy_preferences": {
+    "provider": "tido",
+    "quality": "atmos"
+  },
+  "merge_cases": [
+    {
+      "base": {
+        "schema_version": 1,
+        "provider_preference": "automatic",
+        "quality_intent": "standard",
+        "future_safe_setting": {
+          "enabled": true
+        }
+      },
+      "local": {
+        "schema_version": 1,
+        "provider_preference": "automatic",
+        "quality_intent": "lossless_preferred",
+        "future_safe_setting": {
+          "enabled": true
+        }
+      },
+      "remote": {
+        "schema_version": 1,
+        "provider_preference": "tido",
+        "quality_intent": "standard",
+        "future_safe_setting": {
+          "enabled": false
+        }
+      },
+      "expected": {
+        "schema_version": 1,
+        "provider_preference": "tido",
+        "quality_intent": "lossless_preferred",
+        "future_safe_setting": {
+          "enabled": false
+        }
+      }
+    }
+  ]
+}

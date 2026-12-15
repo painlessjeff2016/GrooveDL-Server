@@ -7,3 +7,6 @@ Independent Keystore server secret, origin-scoped client, HTTPS, no authorizatio
 
 ## 0.8.5
 See MEDIA_IDENTITY.md. Explicit mapping overlay available; never interpret imported ID as Tido ID or user-confirmed mapping as verified availability. Candidate selection and live sync remain gated.
+
+## 0.8.8 proposal
+See TASTE_PREFERENCES.md and taste-preferences-v1.schema.json for proposed named-profile and portable preference metadata. Not active wire validation; review issue #5 before implementation.

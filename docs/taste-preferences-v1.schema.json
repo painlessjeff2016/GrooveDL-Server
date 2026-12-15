@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://groovedl.invalid/drafts/taste-preferences-v1",
+  "title": "Proposed v1 portable metadata (not active API validation)",
+  "$defs": {
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u3000]"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "artist_rules": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "artist": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "const": "tido"
+                  },
+                  "kind": {
+                    "const": "artist"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._:-]{1,240}$"
+                  }
+                },
+                "required": [
+                  "provider",
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "display_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u3000]"
+              },
+              "action": {
+                "enum": [
+                  "include",
+                  "exclude"
+                ]
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              }
+            },
+            "required": [
+              "artist",
+              "display_name",
+              "action"
+            ],
+            "additionalProperties": true,
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "exclude"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "weight"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "weight"
+              ]
+            }
+          }
+        },
+        "genre_rules": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "genre": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u3000]"
+              },
+              "action": {
+                "enum": [
+                  "include",
+                  "exclude"
+                ]
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              }
+            },
+            "required": [
+              "genre",
+              "action"
+            ],
+            "additionalProperties": true,
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "exclude"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "weight"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "weight"
+              ]
+            }
+          }
+        },
+        "legacy_artist_labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u3000]"
+          },
+          "maxItems": 100
+        },
+        "legacy_genre_labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u3000]"
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "artist_rules",
+        "genre_rules"
+      ],
+      "additionalProperties": true
+    },
+    "Preferences": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "provider_preference": {
+          "enum": [
+            "automatic",
+            "tido",
+            "eclipsemusic"
+          ]
+        },
+        "quality_intent": {
+          "enum": [
+            "automatic",
+            "data_saver",
+            "standard",
+            "lossless_preferred",
+            "hires_preferred",
+            "immersive_preferred"
+          ]
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

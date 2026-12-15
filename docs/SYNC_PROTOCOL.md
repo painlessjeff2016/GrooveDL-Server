@@ -51,3 +51,6 @@ See MEDIA_IDENTITY.md for independent mapping journal and structured mapping err
 
 ## Listening history extension
 See LISTENING_HISTORY.md for independent journal, immutable events, deduplication and deletion. History endpoints use structured sync errors and the 20 MiB response budget. Live sync remains gated.
+
+## Proposed taste and preferences extension
+TASTE_PREFERENCES.md describes the pending #5 proposal, not current API behavior. Existing flexible metadata storage and discovery remain unchanged pending agreement.
