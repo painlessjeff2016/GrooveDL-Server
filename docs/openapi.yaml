@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.2.0-draft",
+    "version": "0.2.1-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -4491,7 +4491,8 @@
           },
           "id": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9._-]{1,128}$"
+            "pattern": "^[A-Za-z0-9._:-]{1,240}$",
+            "description": "Provisional opaque ID grammar; preserve case and internal colons. URLs and control characters not accepted."
           }
         },
         "required": [

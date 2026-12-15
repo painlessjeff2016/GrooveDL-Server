@@ -12,13 +12,14 @@ impl MediaRef{
  pub fn valid(&self)->bool{
  match self.provider.as_str(){
  "youtube"=>self.kind=="track"&&crate::youtube::valid_id(&self.id),
- "tido"=>matches!(self.kind.as_str(),"track"|"artist"|"album")&&!self.id.is_empty()&&self.id.len()<=128&&self.id.bytes().all(|b|b.is_ascii_alphanumeric()||b"._-".contains(&b)),
+ "tido"=>matches!(self.kind.as_str(),"track"|"artist"|"album")&&!self.id.is_empty()&&self.id.len()<=240&&self.id.bytes().all(|b|b.is_ascii_alphanumeric()||b"._:-".contains(&b)),
  _=>false
  }}
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Mutation{source:MediaRef,target:Option<MediaRef>,base_revision:i64}
+struct Mutation{source:MediaRef,#[serde(deserialize_with="required_target")] target:Option<MediaRef>,base_revision:i64}
+fn required_target<'de,D:serde::Deserializer<'de>>(d:D)->Result<Option<MediaRef>,D::Error>{Option::<MediaRef>::deserialize(d)}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Lookup{sources:Vec<MediaRef>}

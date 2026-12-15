@@ -94,7 +94,7 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const c of captures){
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
-  const isSync=[fav,prof,lib,song].some(p=>path===p||path.startsWith(p+'/'));
+  const isSync=[fav,prof,lib,song,'/api/v1/media/mappings'].some(p=>path===p||path.startsWith(p+'/'));
   if(c.status!==200&&!isSync)continue; // Auth errors deliberately outside structured scope.
   const response=spec.paths[path][c.method.toLowerCase()].responses[String(c.status)];
   assert(response?.content?.['application/json']?.schema,'Missing response schema: '+c.method+' '+path+' '+c.status);
@@ -113,6 +113,8 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
   for(const [method,suffix,code] of [['GET','',401],['GET','',400],['POST','/sync',400],['POST','/sync',415],['POST','/sync',422],['POST','/sync',413]])assert(errorCovered.has(method+' '+p+suffix+' '+code),'Missing error capture: '+method+' '+p+suffix+' '+code);
  }
  assert(errorCovered.has('POST '+lib+'/sync 507'),'Missing rollback error capture');
+ for(const key of ['POST /api/v1/media/mappings/set','POST /api/v1/media/mappings/lookup','GET /api/v1/media/mappings/changes'])assert(covered.has(key),key);
+ for(const key of ['POST /api/v1/media/mappings/set 422','POST /api/v1/media/mappings/set 400','POST /api/v1/media/mappings/lookup 400','GET /api/v1/media/mappings/changes 401','GET /api/v1/media/mappings/changes 400'])assert(errorCovered.has(key),key);
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }
 
@@ -127,3 +129,10 @@ const errorSchema=spec.paths[lib+'/sync'].post.responses['507'].content['applica
 check(errorSchema,{error:{code:'response_budget_exceeded',message:'Split the batch.'}});
 check(errorSchema,{error:{code:'response_budget_exceeded'}},false);
 check(errorSchema,{code:'response_budget_exceeded',message:'Missing envelope'},false);
+
+const media=read('tests/fixtures/media-identity.json'), setSchema=schema('/api/v1/media/mappings/set');
+check(setSchema,{source:media.source,target:media.target,base_revision:0});
+check(setSchema,{source:media.source,target:null,base_revision:0});
+check(setSchema,{source:media.source,base_revision:0},false);
+for(const id of media.valid_ids)check(setSchema,{source:media.source,target:{...media.target,id},base_revision:0});
+for(const id of [...media.invalid_ids,'a'.repeat(241)])check(setSchema,{source:media.source,target:{...media.target,id},base_revision:0},false);

@@ -172,3 +172,33 @@ async fn sync_error_capture_matrix(){
  }
  }
 }
+
+#[tokio::test]
+async fn mapping_contract_capture_paging_and_export(){
+ let db=fixture_db().await;
+ let app=crate::media_identity::routes().merge(crate::backups::routes()).with_state(db.clone());
+ let f:Value=serde_json::from_str(include_str!("../tests/fixtures/media-identity.json")).unwrap();
+ let source=f["source"].clone();let target=f["target"].clone();
+ let set="/api/v1/media/mappings/set";let lookup="/api/v1/media/mappings/lookup";let changes="/api/v1/media/mappings/changes";
+ let (s,r)=call(&app,"POST",set,json!({"source":source,"target":target,"base_revision":0})).await;assert_eq!(s,200);let rev=r["mapping"]["revision"].as_i64().unwrap();
+ let (s,_)=call(&app,"POST",set,json!({"source":source,"base_revision":rev})).await;assert_eq!(s,422);
+ let (_,r)=call(&app,"POST",lookup,json!({"sources":[source]})).await;assert_eq!(r["items"][0]["mapping"]["target"],target);assert_eq!(r["items"][0]["mapping"]["revision"],rev);
+ let (_,r)=call(&app,"GET",changes,Value::Null).await;assert_eq!(r["changes"].as_array().unwrap().len(),1);
+ for id in f["invalid_ids"].as_array().unwrap(){
+ let (s,_)=call(&app,"POST",set,json!({"source":source,"target":{"provider":"tido","kind":"track","id":id},"base_revision":rev})).await;assert_eq!(s,400);
+ }
+ for i in 0..204{
+ let id=format!("B{i:010}");
+ let (s,_)=call(&app,"POST",set,json!({"source":{"provider":"youtube","kind":"track","id":id},"target":target,"base_revision":0})).await;assert_eq!(s,200);
+ }
+ let (_,r)=call(&app,"POST",set,json!({"source":source,"target":null,"base_revision":0})).await;assert_eq!(r["status"],"conflict");
+ let (_,r)=call(&app,"POST",set,json!({"source":source,"target":null,"base_revision":rev})).await;assert_eq!(r["mapping"]["state"],"unmapped");let tomb=r["mapping"]["revision"].as_i64().unwrap();
+ let (_,page)=call(&app,"GET",changes,Value::Null).await;assert_eq!(page["changes"].as_array().unwrap().len(),200);assert_eq!(page["has_more"],true);
+ let (_,page)=call(&app,"GET",&format!("{changes}?after={}",page["cursor"]),Value::Null).await;assert_eq!(page["changes"].as_array().unwrap().len(),6);assert_eq!(page["has_more"],false);
+ let (_,e)=call(&app,"GET","/api/v1/export",Value::Null).await;assert_eq!(e["media_mappings"].as_array().unwrap().len(),204);
+ let (_,r)=call(&app,"POST",set,json!({"source":source,"target":target,"base_revision":tomb})).await;assert_eq!(r["status"],"applied");
+ let (_,e)=call(&app,"GET","/api/v1/export",Value::Null).await;assert_eq!(e["media_mappings"].as_array().unwrap().len(),205);
+ let (s,_)=call_raw(&app,"GET",changes,"Bearer invalid","application/json",String::new(),true).await;assert_eq!(s,401);
+ let (s,_)=call(&app,"POST",lookup,json!({"sources":[source,source]})).await;assert_eq!(s,400);
+ let (s,_)=call(&app,"GET",&format!("{changes}?after=-1"),Value::Null).await;assert_eq!(s,400);
+}

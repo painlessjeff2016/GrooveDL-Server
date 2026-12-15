@@ -1,9 +1,9 @@
 # Integration status
-Server 0.8.5 / draft contract 0.2.0. Android baseline c010628. Live synchronization blocked.
+Server 0.8.5-alpha.1 / draft contract 0.2.1. Android baseline c010628. Live synchronization blocked.
 | Issue | Status | Target |
 |---|---|---|
 | #1 | Draft API, discovery, server fixtures/tests committed; sync budget/rollback/errors verified in hardening.3; error schema CI and consolidated protocol added in hardening.4; awaiting re-review; overall acceptance pending | 0.8.4 |
-| #2 | Initial provider reference schema and explicit reversible mapping API committed; candidate UI/catalogue verification and client safety tests pending | 0.8.5 |
+| #2 | Required target fix, colon-bearing ID grammar and capture tests committed; candidate UI/catalogue verification and client safety tests pending | 0.8.5 |
 | #3 | Open, listening events | 0.8.6 |
 | #4 | Open, restore generation (mandatory before live sync) | 0.8.7 |
 | #5 | Open, taste/portable preferences | 0.8.8 |

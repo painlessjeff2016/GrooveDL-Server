@@ -1,0 +1,26 @@
+{
+  "source": {
+    "provider": "youtube",
+    "kind": "track",
+    "id": "AAAAAAAAAAA"
+  },
+  "target": {
+    "provider": "tido",
+    "kind": "track",
+    "id": "radio:opaque-id"
+  },
+  "invalid_ids": [
+    "https://example.org/token",
+    "bad\nid",
+    "bad id",
+    "bad/id",
+    "bad%20id",
+    ""
+  ],
+  "valid_ids": [
+    "radio:opaque-id",
+    "123",
+    "ABC:xyz",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+}
