@@ -90,20 +90,30 @@ for(const [title,valid] of [['\u0085',false],['\uFEFF',true]])push(lib,{...m,kin
 if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  const captures=fs.readFileSync(process.env.GROOVEDL_CONTRACT_CAPTURE,'utf8').trim().split('\n').map(JSON.parse);
  assert(captures.length>0);
- const covered=new Set();
+ const covered=new Set(), errorCovered=new Set();
  for(const c of captures){
-  if(c.status!==200)continue;
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
+  const isSync=[fav,prof,lib,song].some(p=>path===p||path.startsWith(p+'/'));
+  if(c.status!==200&&!isSync)continue; // Auth errors deliberately outside structured scope.
+  const response=spec.paths[path][c.method.toLowerCase()].responses[String(c.status)];
+  assert(response?.content?.['application/json']?.schema,'Missing response schema: '+c.method+' '+path+' '+c.status);
+  assert.match(c.content_type||'',/^application\/json(?:;|$)/i);
+  if(isSync)assert(Buffer.byteLength(c.raw,'utf8')<=read('docs/capabilities.json').response_byte_limit);
   exactWire(losslessParse(c.raw));
-  check(schema(path,c.method.toLowerCase(),false),JSON.parse(c.raw));
-  covered.add(c.method+' '+path);
+  check(response.content['application/json'].schema,JSON.parse(c.raw));
+  if(c.status===200)covered.add(c.method+' '+path);
+  else errorCovered.add(c.method+' '+path+' '+c.status);
  }
  for(const p of [fav,prof,lib,song]){
   for(const [method,suffix] of [['GET',''],['GET','/changes'],['POST','/sync']])assert(covered.has(method+' '+p+suffix),method+' '+p+suffix);
  }
  for(const key of ['GET /api/v1/capabilities','GET /api/v1/devices','DELETE /api/v1/devices/{id}','POST /api/v1/devices/revoke-others','DELETE /api/v1/devices/inactive','POST /api/v1/logout'])assert(covered.has(key),key);
- console.log('Actual HTTP response schemas validated: '+covered.size+' routes');
+ for(const p of [fav,prof,lib,song]){
+  for(const [method,suffix,code] of [['GET','',401],['GET','',400],['POST','/sync',400],['POST','/sync',415],['POST','/sync',422],['POST','/sync',413]])assert(errorCovered.has(method+' '+p+suffix+' '+code),'Missing error capture: '+method+' '+p+suffix+' '+code);
+ }
+ assert(errorCovered.has('POST '+lib+'/sync 507'),'Missing rollback error capture');
+ console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }
 
 // Regression: an otherwise valid captured list must reject overflowing count.
@@ -111,3 +121,9 @@ const countOverflow='{"items":[],"count":100000000000000000000000000000000000000
 assert.throws(()=>exactWire(losslessParse(countOverflow)));
 exactWire(losslessParse('{"items":[],"count":9223372036854775807,"cursor":0,"has_more":false}'));
 exactWire(losslessParse('{"metadata":{"count":10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}'));
+
+// Invalid error envelopes must fail the same schema used for captured errors.
+const errorSchema=spec.paths[lib+'/sync'].post.responses['507'].content['application/json'].schema;
+check(errorSchema,{error:{code:'response_budget_exceeded',message:'Split the batch.'}});
+check(errorSchema,{error:{code:'response_budget_exceeded'}},false);
+check(errorSchema,{code:'response_budget_exceeded',message:'Missing envelope'},false);

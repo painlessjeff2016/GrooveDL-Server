@@ -3,13 +3,17 @@ use serde_json::{json,Value};
 use sha2::{Digest,Sha256};
 use tower::ServiceExt;
 async fn call(app:&Router,method:&str,path:&str,body:Value)->(StatusCode,Value){
- let req=Request::builder().method(method).uri(path).header("authorization","Bearer contract-token").header("content-type","application/json").body(Body::from(body.to_string())).unwrap();
+ call_raw(app,method,path,"Bearer contract-token","application/json",body.to_string(),true).await
+}
+async fn call_raw(app:&Router,method:&str,path:&str,token:&str,content_type:&str,body:String,capture_success:bool)->(StatusCode,Value){
+ let req=Request::builder().method(method).uri(path).header("authorization",token).header("content-type",content_type).body(Body::from(body)).unwrap();
  let r=app.clone().oneshot(req).await.unwrap();let s=r.status();
+ let response_type=r.headers().get("content-type").and_then(|v|v.to_str().ok()).unwrap_or("").to_owned();
  let b=to_bytes(r.into_body(),20*1024*1024).await.unwrap();
- if let Ok(file)=std::env::var("GROOVEDL_CONTRACT_CAPTURE"){
+ if (capture_success||s!=StatusCode::OK) && let Ok(file)=std::env::var("GROOVEDL_CONTRACT_CAPTURE"){
  use std::io::Write;
  let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();
- writeln!(f,"{}",json!({"method":method,"path":path,"status":s.as_u16(),"raw":String::from_utf8_lossy(&b)})).unwrap();
+ writeln!(f,"{}",json!({"method":method,"path":path,"status":s.as_u16(),"content_type":response_type,"raw":String::from_utf8_lossy(&b)})).unwrap();
  }
  (s,serde_json::from_slice(&b).unwrap_or(Value::Null))
 }
@@ -126,8 +130,8 @@ fn int64_and_rust_whitespace_boundaries(){
 #[tokio::test]
 async fn bounded_conflicts_rollback_and_structured_errors(){
  async fn call(app:&Router,method:&str,path:&str,body:Value)->(StatusCode,Value){
- let req=Request::builder().method(method).uri(path).header("authorization","Bearer contract-token").header("content-type","application/json").body(Body::from(body.to_string())).unwrap();
- let r=app.clone().oneshot(req).await.unwrap();let s=r.status();let b=to_bytes(r.into_body(),20*1024*1024).await.unwrap();(s,serde_json::from_slice(&b).unwrap())
+ // Capture errors but avoid dumping multi-megabyte synthetic successful pages.
+ call_raw(app,method,path,"Bearer contract-token","application/json",body.to_string(),false).await
  }
  let db=fixture_db().await;
  let app=crate::library::routes().with_state(db);
@@ -146,4 +150,25 @@ async fn bounded_conflicts_rollback_and_structured_errors(){
  assert_eq!(page["changes"].as_array().unwrap().len(),1);assert_eq!(page["has_more"],false);
  let (s,e)=call(&app,"POST",p,json!({"changes":[{"invalid":true}]})).await;assert_eq!(s,422);assert_eq!(e["error"]["code"],"invalid_json");
  let (s,e)=call(&app,"GET","/api/v1/library?after=-1",Value::Null).await;assert_eq!(s,400);assert_eq!(e["error"]["code"],"invalid_request");
+}
+
+#[tokio::test]
+async fn sync_error_capture_matrix(){
+ let db=fixture_db().await;
+ let app=crate::favourites::routes().merge(crate::profiles::routes()).merge(crate::library::routes()).merge(crate::songs::routes()).with_state(db);
+ for (resource,request_limit) in [("favourites",1048576),("profiles",1048576),("library",10485760),("songs",2097152)]{
+ let p=format!("/api/v1/{resource}");
+ let push=format!("{p}/sync");
+ for (method,path,token,content_type,body,status,code) in [
+ ("GET",p.clone(),"Bearer invalid","application/json",String::new(),401,"unauthorized"),
+ ("GET",format!("{p}?after=-1"),"Bearer contract-token","application/json",String::new(),400,"invalid_request"),
+ ("POST",push.clone(),"Bearer contract-token","application/json","{".into(),400,"invalid_request"),
+ ("POST",push.clone(),"Bearer contract-token","text/plain","{}".into(),415,"unsupported_media_type"),
+ ("POST",push.clone(),"Bearer contract-token","application/json","{\"changes\":[{}]}".into(),422,"invalid_json"),
+ ("POST",push.clone(),"Bearer contract-token","application/json",format!("{{\"changes\":[],\"padding\":\"{}\"}}","x".repeat(request_limit)),413,"body_too_large")
+ ]{
+ let (s,v)=call_raw(&app,method,&path,token,content_type,body,true).await;
+ assert_eq!(s.as_u16(),status,"{resource}: {code}");assert_eq!(v["error"]["code"],code);
+ }
+ }
 }
