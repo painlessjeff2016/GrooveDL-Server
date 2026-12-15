@@ -1,4 +1,4 @@
-# Sync protocol — draft 0.1.0
+# Sync protocol — draft 0.1.1
 Verified against server baseline 5da209378eec7ae4c0b54effbe963d8dc1fddbf3, with capability discovery added in 0.8.4. Android baseline c010628. This describes existing wire behavior, not agreement on future semantics. **No live Android synchronization until mobile_sync_ready is true and both sides approve.**
 
 ## Transport and discovery
@@ -31,3 +31,7 @@ Profiles: profile name nonblank <=256 bytes; selection key active, kind selectio
 
 ## Fixtures and testing
 tests/fixtures/sync-example.json is a synthetic wire example, not a real account. Contract tests cover 601 favourites, paging, repeats, stale updates, replay and interrupted page replay. Durable client-side atomic cursor application, restore-generation tests, token-origin tests and actual end-to-end Android tests remain future work.
+
+## Hardening review
+App auth requests use Axum's default 2 MiB JSON limit. Username is ASCII 3–64 bytes, matched exactly (no trim or lowercase normalization); login throttle groups ASCII-lowercase names. Password 12–256 UTF-8 bytes, device nonblank <=128 bytes. Device list includes own app and browser sessions; expires_at Unix seconds or null, timestamps SQLite UTC text. DELETE /devices/{id} returns 404 for absent, already revoked or foreign IDs. POST /logout returns 401 on repeated use of revoked token. Revoke-others and inactive cleanup are supported own-account operations. 429 may also indicate password worker saturation; no guaranteed Retry-After. Auth fixtures describe expected cases; Rust tests cover revocation and existing throttle test. No new token policy yet.
+Schema validation includes resource variants, required capability fields and separate profile selection. Custom checks cover UTF-8 lengths, duplicate keys/occurrences and YouTube ID equality; JSON Schema alone cannot enforce them. Response budgets remain unresolved: do not truncate conflict records or reject after commit. Live sync remains gated. No change to runtime write or response semantics in this patch.

@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "name": "revoked token",
+      "method": "GET",
+      "path": "/api/v1/me",
+      "expected_status": 401
+    },
+    {
+      "name": "throttle",
+      "method": "POST",
+      "path": "/api/v1/login",
+      "expected_status": 429,
+      "retry": "backoff; no guaranteed Retry-After"
+    },
+    {
+      "name": "logout",
+      "method": "POST",
+      "path": "/api/v1/logout",
+      "expected_status": 200,
+      "response": {
+        "status": "revoked"
+      }
+    },
+    {
+      "name": "repeated logout",
+      "method": "POST",
+      "path": "/api/v1/logout",
+      "expected_status": 401
+    },
+    {
+      "name": "cross-user revoke",
+      "method": "DELETE",
+      "path": "/api/v1/devices/other-device",
+      "expected_status": 404
+    }
+  ]
+}

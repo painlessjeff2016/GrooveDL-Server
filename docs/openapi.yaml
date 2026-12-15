@@ -52,8 +52,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true
+                  "$ref": "#/components/schemas/Capabilities"
                 }
               }
             }
@@ -114,16 +113,12 @@
                       "items": {
                         "allOf": [
                           {
-                            "$ref": "#/components/schemas/Record"
+                            "$ref": "#/components/schemas/FavouritesRecord"
                           },
                           {
                             "properties": {
-                              "kind": {
-                                "enum": [
-                                  "track",
-                                  "artist",
-                                  "album"
-                                ]
+                              "deleted": {
+                                "const": false
                               }
                             }
                           }
@@ -213,22 +208,7 @@
                     "changes": {
                       "type": "array",
                       "items": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/Record"
-                          },
-                          {
-                            "properties": {
-                              "kind": {
-                                "enum": [
-                                  "track",
-                                  "artist",
-                                  "album"
-                                ]
-                              }
-                            }
-                          }
-                        ]
+                        "$ref": "#/components/schemas/FavouritesRecord"
                       },
                       "maxItems": 200
                     },
@@ -350,7 +330,7 @@
                               "current": {
                                 "anyOf": [
                                   {
-                                    "$ref": "#/components/schemas/Record"
+                                    "$ref": "#/components/schemas/FavouritesRecord"
                                   },
                                   {
                                     "type": "null"
@@ -412,22 +392,7 @@
                   "changes": {
                     "type": "array",
                     "items": {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/Mutation"
-                        },
-                        {
-                          "properties": {
-                            "kind": {
-                              "enum": [
-                                "track",
-                                "artist",
-                                "album"
-                              ]
-                            }
-                          }
-                        }
-                      ]
+                      "$ref": "#/components/schemas/FavouritesMutation"
                     },
                     "maxItems": 100
                   }
@@ -461,15 +426,12 @@
                       "items": {
                         "allOf": [
                           {
-                            "$ref": "#/components/schemas/Record"
+                            "$ref": "#/components/schemas/ProfileRecord"
                           },
                           {
                             "properties": {
-                              "kind": {
-                                "enum": [
-                                  "profile",
-                                  "selection"
-                                ]
+                              "deleted": {
+                                "const": false
                               }
                             }
                           }
@@ -493,7 +455,7 @@
                     "selection": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/Record"
+                          "$ref": "#/components/schemas/SelectionRecord"
                         },
                         {
                           "type": "null"
@@ -569,19 +531,12 @@
                     "changes": {
                       "type": "array",
                       "items": {
-                        "allOf": [
+                        "oneOf": [
                           {
-                            "$ref": "#/components/schemas/Record"
+                            "$ref": "#/components/schemas/ProfileRecord"
                           },
                           {
-                            "properties": {
-                              "kind": {
-                                "enum": [
-                                  "profile",
-                                  "selection"
-                                ]
-                              }
-                            }
+                            "$ref": "#/components/schemas/SelectionRecord"
                           }
                         ]
                       },
@@ -705,7 +660,14 @@
                               "current": {
                                 "anyOf": [
                                   {
-                                    "$ref": "#/components/schemas/Record"
+                                    "oneOf": [
+                                      {
+                                        "$ref": "#/components/schemas/ProfileRecord"
+                                      },
+                                      {
+                                        "$ref": "#/components/schemas/SelectionRecord"
+                                      }
+                                    ]
                                   },
                                   {
                                     "type": "null"
@@ -767,19 +729,12 @@
                   "changes": {
                     "type": "array",
                     "items": {
-                      "allOf": [
+                      "oneOf": [
                         {
-                          "$ref": "#/components/schemas/Mutation"
+                          "$ref": "#/components/schemas/ProfileMutation"
                         },
                         {
-                          "properties": {
-                            "kind": {
-                              "enum": [
-                                "profile",
-                                "selection"
-                              ]
-                            }
-                          }
+                          "$ref": "#/components/schemas/SelectionMutation"
                         }
                       ]
                     },
@@ -814,15 +769,19 @@
                       "items": {
                         "allOf": [
                           {
-                            "$ref": "#/components/schemas/Record"
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/PlaylistRecord"
+                              },
+                              {
+                                "$ref": "#/components/schemas/PreferencesRecord"
+                              }
+                            ]
                           },
                           {
                             "properties": {
-                              "kind": {
-                                "enum": [
-                                  "playlist",
-                                  "preferences"
-                                ]
+                              "deleted": {
+                                "const": false
                               }
                             }
                           }
@@ -912,19 +871,12 @@
                     "changes": {
                       "type": "array",
                       "items": {
-                        "allOf": [
+                        "oneOf": [
                           {
-                            "$ref": "#/components/schemas/Record"
+                            "$ref": "#/components/schemas/PlaylistRecord"
                           },
                           {
-                            "properties": {
-                              "kind": {
-                                "enum": [
-                                  "playlist",
-                                  "preferences"
-                                ]
-                              }
-                            }
+                            "$ref": "#/components/schemas/PreferencesRecord"
                           }
                         ]
                       },
@@ -1048,7 +1000,14 @@
                               "current": {
                                 "anyOf": [
                                   {
-                                    "$ref": "#/components/schemas/Record"
+                                    "oneOf": [
+                                      {
+                                        "$ref": "#/components/schemas/PlaylistRecord"
+                                      },
+                                      {
+                                        "$ref": "#/components/schemas/PreferencesRecord"
+                                      }
+                                    ]
                                   },
                                   {
                                     "type": "null"
@@ -1110,19 +1069,12 @@
                   "changes": {
                     "type": "array",
                     "items": {
-                      "allOf": [
+                      "oneOf": [
                         {
-                          "$ref": "#/components/schemas/Mutation"
+                          "$ref": "#/components/schemas/PlaylistMutation"
                         },
                         {
-                          "properties": {
-                            "kind": {
-                              "enum": [
-                                "playlist",
-                                "preferences"
-                              ]
-                            }
-                          }
+                          "$ref": "#/components/schemas/PreferencesMutation"
                         }
                       ]
                     },
@@ -1157,14 +1109,12 @@
                       "items": {
                         "allOf": [
                           {
-                            "$ref": "#/components/schemas/Record"
+                            "$ref": "#/components/schemas/SongsRecord"
                           },
                           {
                             "properties": {
-                              "kind": {
-                                "enum": [
-                                  "track"
-                                ]
+                              "deleted": {
+                                "const": false
                               }
                             }
                           }
@@ -1261,20 +1211,7 @@
                     "changes": {
                       "type": "array",
                       "items": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/Record"
-                          },
-                          {
-                            "properties": {
-                              "kind": {
-                                "enum": [
-                                  "track"
-                                ]
-                              }
-                            }
-                          }
-                        ]
+                        "$ref": "#/components/schemas/SongsRecord"
                       },
                       "maxItems": 200
                     },
@@ -1396,7 +1333,7 @@
                               "current": {
                                 "anyOf": [
                                   {
-                                    "$ref": "#/components/schemas/Record"
+                                    "$ref": "#/components/schemas/SongsRecord"
                                   },
                                   {
                                     "type": "null"
@@ -1458,20 +1395,7 @@
                   "changes": {
                     "type": "array",
                     "items": {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/Mutation"
-                        },
-                        {
-                          "properties": {
-                            "kind": {
-                              "enum": [
-                                "track"
-                              ]
-                            }
-                          }
-                        }
-                      ]
+                      "$ref": "#/components/schemas/SongsMutation"
                     },
                     "maxItems": 100
                   }
@@ -1801,6 +1725,169 @@
           }
         }
       }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "403": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "404": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "429": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "500": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          }
+        }
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "revoked"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "403": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "404": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "429": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "500": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          }
+        }
+      }
+    },
+    "/api/v1/devices/inactive": {
+      "delete": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "removed"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "403": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "404": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "429": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "500": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          }
+        }
+      }
+    },
+    "/api/v1/devices/revoke-others": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "revoked"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "403": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "404": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "429": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          },
+          "500": {
+            "description": "HTTP error; body not a stable JSON envelope"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1874,6 +1961,949 @@
             "minimum": 0
           }
         }
+      },
+      "FavouritesMetadata": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "ProfileMetadata": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "SelectionMetadata": {
+        "type": "object",
+        "properties": {
+          "profile_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "profile_key"
+        ]
+      },
+      "PlaylistMetadata": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S"
+          },
+          "tracks": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ]
+            }
+          }
+        },
+        "required": [
+          "name",
+          "tracks"
+        ]
+      },
+      "PreferencesMetadata": {
+        "type": "object"
+      },
+      "SongsMetadata": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "pattern": "\\S"
+          },
+          "youtube_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$"
+          }
+        },
+        "required": [
+          "title",
+          "youtube_id"
+        ]
+      },
+      "FavouritesRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Record"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track",
+                      "artist",
+                      "album"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/FavouritesMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track",
+                      "artist",
+                      "album"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "FavouritesMutation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Mutation"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track",
+                      "artist",
+                      "album"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/FavouritesMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track",
+                      "artist",
+                      "album"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "ProfileRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Record"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "active"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "profile"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/ProfileMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "active"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "profile"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "ProfileMutation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Mutation"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "active"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "profile"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/ProfileMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "active"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "profile"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "SelectionRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Record"
+          },
+          {
+            "properties": {
+              "key": {
+                "const": "active"
+              },
+              "kind": {
+                "enum": [
+                  "selection"
+                ]
+              },
+              "deleted": {
+                "const": false
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/SelectionMetadata"
+              }
+            }
+          }
+        ]
+      },
+      "SelectionMutation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Mutation"
+          },
+          {
+            "properties": {
+              "key": {
+                "const": "active"
+              },
+              "kind": {
+                "enum": [
+                  "selection"
+                ]
+              },
+              "deleted": {
+                "const": false
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/SelectionMetadata"
+              }
+            }
+          }
+        ]
+      },
+      "PlaylistRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Record"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "settings"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "playlist"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/PlaylistMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "settings"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "playlist"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "PlaylistMutation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Mutation"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "settings"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "playlist"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/PlaylistMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                    "not": {
+                      "const": "settings"
+                    }
+                  },
+                  "kind": {
+                    "enum": [
+                      "playlist"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "PreferencesRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Record"
+          },
+          {
+            "properties": {
+              "key": {
+                "const": "settings"
+              },
+              "kind": {
+                "enum": [
+                  "preferences"
+                ]
+              },
+              "deleted": {
+                "const": false
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/PreferencesMetadata"
+              }
+            }
+          }
+        ]
+      },
+      "PreferencesMutation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Mutation"
+          },
+          {
+            "properties": {
+              "key": {
+                "const": "settings"
+              },
+              "kind": {
+                "enum": [
+                  "preferences"
+                ]
+              },
+              "deleted": {
+                "const": false
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/PreferencesMetadata"
+              }
+            }
+          }
+        ]
+      },
+      "SongsRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Record"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/SongsMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "SongsMutation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Mutation"
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/SongsMetadata"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "track"
+                    ]
+                  },
+                  "deleted": {
+                    "const": true
+                  },
+                  "metadata": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "Capabilities": {
+        "type": "object",
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "api_version": {
+            "const": 1
+          },
+          "server_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mobile_sync_ready": {
+            "type": "boolean"
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "favourites": {
+                "type": "object",
+                "properties": {
+                  "mutations": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "metadata_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "request_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "mutations",
+                  "page",
+                  "metadata_bytes",
+                  "request_bytes",
+                  "kinds"
+                ]
+              },
+              "profiles": {
+                "type": "object",
+                "properties": {
+                  "mutations": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "metadata_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "request_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "mutations",
+                  "page",
+                  "metadata_bytes",
+                  "request_bytes",
+                  "kinds"
+                ]
+              },
+              "library": {
+                "type": "object",
+                "properties": {
+                  "mutations": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "metadata_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "request_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "playlist_occurrences": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "mutations",
+                  "page",
+                  "metadata_bytes",
+                  "request_bytes",
+                  "kinds",
+                  "playlist_occurrences"
+                ]
+              },
+              "songs": {
+                "type": "object",
+                "properties": {
+                  "mutations": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "metadata_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "request_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "identity": {
+                    "const": "youtube_only"
+                  }
+                },
+                "required": [
+                  "mutations",
+                  "page",
+                  "metadata_bytes",
+                  "request_bytes",
+                  "kinds",
+                  "identity"
+                ]
+              }
+            },
+            "required": [
+              "favourites",
+              "profiles",
+              "library",
+              "songs"
+            ]
+          },
+          "features": {
+            "type": "object",
+            "properties": {
+              "dataset_generation": {
+                "type": "boolean"
+              },
+              "listening_history": {
+                "type": "boolean"
+              },
+              "provider_identity": {
+                "type": "boolean"
+              },
+              "structured_errors": {
+                "type": "boolean"
+              },
+              "revision_journals": {
+                "type": "boolean"
+              },
+              "tombstones": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "dataset_generation",
+              "listening_history",
+              "provider_identity",
+              "structured_errors",
+              "revision_journals",
+              "tombstones"
+            ]
+          },
+          "blocking_issues": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "cursor_retention": {
+            "type": "string"
+          },
+          "response_byte_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "contract_version",
+          "api_version",
+          "server_version",
+          "mobile_sync_ready",
+          "resources",
+          "features",
+          "blocking_issues",
+          "cursor_retention",
+          "response_byte_limit"
+        ]
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_kind": {
+            "enum": [
+              "app",
+              "browser"
+            ]
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "revoked_at",
+          "session_kind",
+          "last_seen_at",
+          "expires_at",
+          "expired"
+        ]
       }
     }
   }

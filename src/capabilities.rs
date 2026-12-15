@@ -22,6 +22,7 @@ mod tests{
  let v:Value=serde_json::from_slice(&body).unwrap();
  assert_eq!(v["server_version"],env!("CARGO_PKG_VERSION"));
  assert_eq!(v["mobile_sync_ready"],false);
+ assert_eq!(v,serde_json::from_str::<Value>(include_str!("../tests/fixtures/capabilities-response.json")).unwrap());
  assert_eq!(v["resources"]["songs"]["request_bytes"],2097152);
  assert_eq!(v["resources"]["library"]["playlist_occurrences"],10000);
  }

@@ -1,0 +1,17 @@
+name: Contract validation
+on: [push, pull_request]
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix tests --ignore-scripts --no-audit --no-fund
+      - run: node tests/validate-contract.mjs
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test -- --test-threads=1

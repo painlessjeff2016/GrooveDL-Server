@@ -4,6 +4,7 @@ COPY Cargo.toml ./
 COPY src ./src
 COPY migrations ./migrations
 COPY docs/capabilities.json ./docs/capabilities.json
+COPY tests/fixtures ./tests/fixtures
 RUN cargo generate-lockfile && cargo test --locked -- --test-threads=1
 RUN cargo build --release --locked
 
