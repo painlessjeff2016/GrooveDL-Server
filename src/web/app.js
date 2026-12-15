@@ -1,10 +1,19 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let token='', me=null, registering=false, favouriteCursor=0;
+let datasetPromise=null;
+function guardedPath(path){return /^\/api\/v1\/(favourites|profiles|library|songs|media\/mappings|history)(?:[/?]|$)/.test(path);}
+function pinnedDataset(){
+ if(!datasetPromise)datasetPromise=fetch('/api/v1/dataset',{cache:'no-store',credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('Cannot discover dataset');return r.json();}).catch(e=>{datasetPromise=null;throw e;});
+ return datasetPromise;
+}
 async function api(path,method='GET',data){
  const headers={'X-GrooveDL-Web':'1'};
+ const pinned=guardedPath(path)?await pinnedDataset():null;
+ if(pinned){headers['X-GrooveDL-Deployment']=pinned.deployment_id;headers['X-GrooveDL-Generation']=pinned.generation;}
  if(data!==undefined)headers['Content-Type']='application/json';
  const r=await fetch(path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'same-origin'});
+ if(pinned&&r.status!==401&&(r.headers.get('X-GrooveDL-Deployment')!==pinned.deployment_id||r.headers.get('X-GrooveDL-Generation')!==pinned.generation)){const e=new Error('Server dataset changed. Save any unsent edits separately, then reload the page and review the restored library.');e.status=409;throw e;}
  if(!r.ok){const e=new Error(({400:'Invalid input',401:'Invalid credentials or expired session',403:'Access denied or invalid invitation',404:'Not found',409:'Account already exists',429:'Too many requests'})[r.status]||'Request failed ('+r.status+')');e.status=r.status;throw e;}
  return r.json();
 }

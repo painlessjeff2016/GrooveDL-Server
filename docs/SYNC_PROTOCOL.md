@@ -1,8 +1,8 @@
-# Sync protocol — draft 0.3.2
+# Sync protocol — draft 0.4.0
 Current server contract, incorporating hardening.1–4. Android baseline c010628. This describes existing wire behavior, not agreement on future semantics. **No live Android synchronization until mobile_sync_ready is true and both sides approve.**
 
 ## Transport and discovery
-GET /api/v1/capabilities is public, no credentials, no-store. Use HTTPS with normal certificate validation for mobile; current deployment remains localhost/SSH only. GET /health is not a compatibility handshake. Use Authorization: Bearer <server-token>, never playback credentials. App sessions currently do not expire unless revoked; login creates a new device session. No refresh/rotation contract yet (#6). Scope local state to server/account; stable deployment identity and generation not implemented (#4).
+GET /api/v1/capabilities is public, no credentials, no-store. Use HTTPS with normal certificate validation for mobile; current deployment remains localhost/SSH only. GET /health is not a compatibility handshake. Use Authorization: Bearer <server-token>, never playback credentials. App sessions currently do not expire unless revoked; login creates a new device session. No refresh/rotation contract yet (#6). Scope local state to server/account; deployment and generation headers required on all sync requests; see DATASET_GENERATION.md.
 
 ## Limits
 All numbers below are bytes of UTF-8, not Unicode characters; metadata limit is compact serde_json serialization, request limit is raw request body. Batch by both count and bytes including envelope. Keys ASCII [A-Za-z0-9:._-], 1–256 bytes. No total collection limit in these endpoints.
@@ -26,7 +26,7 @@ Profiles: profile name nonblank <=256 bytes; selection key active, kind selectio
 3. Apply each journal page and its cursor atomically in local storage. Replay of a page is safe by revision. Do not advance cursor on failed page; continue until has_more=false. Repeat later for concurrent writes.
 4. Send pending mutations with known base revision; keep until durable acknowledgement. Lost response: retry exact mutation; conflicts require reconciliation, not automatic last-writer-wins. Never replace pull cursor with a push revision.
 5. Pull after writes, including implicit selection changes. Whole-playlist CAS, preserve both conflicting versions; unknown metadata fields must survive edits.
-6. Restore/reset protection pending #4: current server cannot detect stale generation. Journals/tombstones currently retained indefinitely, no automatic cursor expiry. Do not enable production client sync until generation is implemented.
+6. Restore/reset protection: pin dataset identity and stop on reset_required; follow staged re-bootstrap and reconciliation in DATASET_GENERATION.md. Journals/tombstones retained indefinitely within generation; no automatic cursor expiry. Live sync remains gated.
 7. Handle errors according to the following section; never advance cursor or discard pending writes on failure.
 
 ## Errors and retry
@@ -38,10 +38,10 @@ The four sync resources return JSON {error:{code,message}} on errors, including 
 - 429: honor Retry-After when present; otherwise bounded exponential backoff with jitter. Auth throttle window is 300 seconds; no guaranteed header.
 - 507 on push: all mutations rolled back before commit; split batch and retry with same base revisions. If a single mutation still fails, stop and request operator assistance. 507 on list/pull: stop and seek operator assistance; do not advance cursor or skip data.
 - Other 5xx/network: bounded retry and preserve outbox; response loss after commit remains possible and must be reconciled using normal retry/conflict rules.
-- 409 is not a per-item sync conflict. Successful sync requests report conflicts in the HTTP 200 results array.
+- 409 reset_required freezes sync; see DATASET_GENERATION.md. 409 is not a per-item sync conflict. Successful sync requests report conflicts in the HTTP 200 results array.
 
 ## Fixtures and testing
-tests/fixtures/sync-example.json is a synthetic wire example, not a real account. Contract tests cover large collections, paging, repeats, stale updates, replay, rollback and executable auth fixtures. CI validates captured synthetic success and error responses against status-specific OpenAPI schemas, checks response content type and byte limits for sync resources, and checks raw i64 tokens before schema validation. Auth errors are excluded from structured-error schema validation. Durable client-side atomic cursor application, restore-generation tests, token-origin tests and actual end-to-end Android tests remain future work.
+tests/fixtures/sync-example.json is a synthetic wire example, not a real account. Contract tests cover large collections, paging, repeats, stale updates, replay, rollback and executable auth fixtures. CI validates captured synthetic success and error responses against status-specific OpenAPI schemas, checks response content type and byte limits for sync resources, and checks raw i64 tokens before schema validation. Auth errors are excluded from structured-error schema validation. Durable client-side atomic cursor application, full restore-script and client reconciliation tests, token-origin tests and actual end-to-end Android tests remain future work.
 
 ## Mobile authentication baseline
 App auth requests use Axum's default 2 MiB JSON limit. Username is ASCII 3–64 bytes, matched exactly (no trim or lowercase normalization); login throttle groups ASCII-lowercase names. Password 12–256 UTF-8 bytes, device nonblank <=128 bytes. Device list includes own app and browser sessions; expires_at Unix seconds or null, timestamps SQLite UTC text. DELETE /devices/{id} returns 404 for absent, already revoked or foreign IDs. POST /logout returns 401 on repeated use of revoked token. Revoke-others and inactive cleanup are supported own-account operations. 429 may also indicate password worker saturation. No new token lifecycle policy or deployment approval yet (#6).

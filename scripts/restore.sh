@@ -37,8 +37,23 @@ docker compose run --rm --no-deps -T --entrypoint sh server -ec '
     replacement=$(mktemp /data/.replacement.XXXXXX)
     sqlite3 -batch -bail -readonly "$incoming" ".backup '\''$replacement'\''"
     [ "$(sqlite3 -batch -bail -readonly "$replacement" "PRAGMA integrity_check;")" = ok ]
+    # Deployment identity is outside the SQLite snapshot. Rotate generation BEFORE replacement.
+    # If interrupted after rotation, a conservative extra reset is safe.
+    identity=/data/groovedl.dataset
+    [ -s "$identity" ] || { echo "Dataset identity missing; start 0.8.7 once before restoring" >&2; exit 1; }
+    read -r deployment previous extra < "$identity"
+    [ -z "$extra" ] && [ -n "$previous" ]
+    valid_uuid() { printf "%s\\n" "$1" | grep -Eq "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"; }
+    valid_uuid "$deployment" && valid_uuid "$previous"
+    generation=$(cat /proc/sys/kernel/random/uuid)
+    valid_uuid "$generation"
+    [ "$generation" != "$previous" ]
+    identity_tmp=$(mktemp /data/.dataset.XXXXXX)
+    printf "%s %s\\n" "$deployment" "$generation" > "$identity_tmp"
+    mv -f "$identity_tmp" "$identity"
+    sync
     rm -f "$db-wal" "$db-shm"
     mv -f "$replacement" "$db"
 ' < "$source"
 docker compose up -d
-echo "Restored. Verify /health. Clients must reset sync cursors and reconcile local changes before reconnecting."
+echo "Restored. Verify /health. Dataset generation rotated. Clients must re-bootstrap and reconcile local changes before reconnecting."

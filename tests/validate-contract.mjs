@@ -118,6 +118,8 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const key of ['POST /api/v1/media/mappings/set 422','POST /api/v1/media/mappings/set 400','POST /api/v1/media/mappings/lookup 400','GET /api/v1/media/mappings/changes 401','GET /api/v1/media/mappings/changes 400'])assert(errorCovered.has(key),key);
  for(const key of ['POST /api/v1/history/append','POST /api/v1/history/delete','GET /api/v1/history/changes'])assert(covered.has(key),key);
  for(const key of ['POST /api/v1/history/append 400','GET /api/v1/history/changes 401','GET /api/v1/history/changes 400'])assert(errorCovered.has(key),key);
+ for(const key of ['GET /api/v1/dataset'])assert(covered.has(key),key);
+ for(const key of ['POST /api/v1/favourites/sync 409','GET /api/v1/favourites/changes 409'])assert(errorCovered.has(key),key);
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }
 

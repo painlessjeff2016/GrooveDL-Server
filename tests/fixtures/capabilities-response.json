@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.3.2-draft",
+  "contract_version": "0.4.0-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -47,7 +47,7 @@
     }
   },
   "features": {
-    "dataset_generation": false,
+    "dataset_generation": true,
     "listening_history": true,
     "provider_identity": true,
     "structured_errors": true,
@@ -94,5 +94,13 @@
       "legacy_qualified"
     ]
   },
-  "server_version": "0.8.6-alpha.2"
+  "server_version": "0.8.7",
+  "dataset_identity": {
+    "endpoint": "/api/v1/dataset",
+    "deployment_header": "X-GrooveDL-Deployment",
+    "generation_header": "X-GrooveDL-Generation",
+    "required": true,
+    "reset_status": 409,
+    "reset_code": "reset_required"
+  }
 }
