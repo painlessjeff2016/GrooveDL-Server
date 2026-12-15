@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.1.4-draft",
+    "version": "0.2.0-draft",
     "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
   },
   "servers": [
@@ -2896,6 +2896,463 @@
           }
         }
       }
+    },
+    "/api/v1/media/mappings/set": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "applied",
+                            "unchanged"
+                          ]
+                        },
+                        "mapping": {
+                          "$ref": "#/components/schemas/MediaMapping"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "mapping"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "const": "conflict"
+                        },
+                        "current": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/MediaMapping"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "current"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "$ref": "#/components/schemas/YouTubeRef"
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/TidoTrackRef"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "base_revision": {
+                    "type": "integer",
+                    "format": "int64",
+                    "x-int64": true,
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "source",
+                  "target",
+                  "base_revision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/mappings/lookup": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "$ref": "#/components/schemas/YouTubeRef"
+                          },
+                          "mapping": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/MediaMapping"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "mapping"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/components/schemas/YouTubeRef"
+                    }
+                  }
+                },
+                "required": [
+                  "sources"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/mappings/changes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "$ref": "#/components/schemas/MediaMapping"
+                      }
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "x-int64": true,
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "changes",
+                    "cursor",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Structured error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "x-int64": true,
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3842,6 +4299,47 @@
           },
           "structured_error_scope": {
             "const": "sync_resources_only"
+          },
+          "media_identity": {
+            "type": "object",
+            "properties": {
+              "schema_version": {
+                "const": 1
+              },
+              "mapping_states": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "unmapped",
+                    "user_confirmed"
+                  ]
+                }
+              },
+              "verified_mapping_supported": {
+                "const": false
+              },
+              "automatic_matching": {
+                "const": false
+              },
+              "lookup_limit": {
+                "type": "integer"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "request_bytes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "schema_version",
+              "mapping_states",
+              "verified_mapping_supported",
+              "automatic_matching",
+              "lookup_limit",
+              "page",
+              "request_bytes"
+            ]
           }
         },
         "required": [
@@ -3854,7 +4352,8 @@
           "blocking_issues",
           "cursor_retention",
           "response_byte_limit",
-          "structured_error_scope"
+          "structured_error_scope",
+          "media_identity"
         ]
       },
       "Device": {
@@ -3955,6 +4454,132 @@
             }
           }
         }
+      },
+      "YouTubeRef": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "const": "youtube"
+          },
+          "kind": {
+            "const": "track"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$"
+          }
+        },
+        "required": [
+          "provider",
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "TidoRef": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "const": "tido"
+          },
+          "kind": {
+            "enum": [
+              "track",
+              "artist",
+              "album"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,128}$"
+          }
+        },
+        "required": [
+          "provider",
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "MediaRef": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/YouTubeRef"
+          },
+          {
+            "$ref": "#/components/schemas/TidoRef"
+          }
+        ]
+      },
+      "TidoTrackRef": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TidoRef"
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "track"
+              }
+            }
+          }
+        ]
+      },
+      "MediaMapping": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "$ref": "#/components/schemas/YouTubeRef"
+              },
+              "target": {
+                "$ref": "#/components/schemas/TidoTrackRef"
+              },
+              "state": {
+                "const": "user_confirmed"
+              },
+              "revision": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              }
+            },
+            "required": [
+              "source",
+              "target",
+              "state",
+              "revision"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "$ref": "#/components/schemas/YouTubeRef"
+              },
+              "target": {
+                "type": "null"
+              },
+              "state": {
+                "const": "unmapped"
+              },
+              "revision": {
+                "type": "integer",
+                "format": "int64",
+                "x-int64": true,
+                "minimum": 1
+              }
+            },
+            "required": [
+              "source",
+              "target",
+              "state",
+              "revision"
+            ]
+          }
+        ]
       }
     }
   }

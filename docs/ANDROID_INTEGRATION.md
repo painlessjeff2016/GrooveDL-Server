@@ -4,3 +4,6 @@ Current Android Row(kind,id) uses canonical Tido IDs; YouTube IDs are not playab
 Android LibraryStore and SavedPlaylists cap collections/playlist tracks at 500; remove truncation safely before sync, migrate existing data with tests. Server supports 10,000 occurrences subject to bytes. Distinguish occurrence ID from recording ID.
 Listening history #3: stable event IDs and durable outbox will be required; never fabricate measured events from legacy recents. Named server profiles are not derived Daily Mix taste; #5 pending. Quality enum mismatch is unresolved. Keep audio routing, queue, updater and credentials local.
 Independent Keystore server secret, origin-scoped client, HTTPS, no authorization redirects, no trust-all. Re-login or account switch must preserve data without cross-account uploads. #4/#6 pending. Gate all live sync on capabilities and explicit owner approval.
+
+## 0.8.5
+See MEDIA_IDENTITY.md. Explicit mapping overlay available; never interpret imported ID as Tido ID or user-confirmed mapping as verified availability. Candidate selection and live sync remain gated.

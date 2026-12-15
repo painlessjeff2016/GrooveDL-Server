@@ -65,3 +65,6 @@ Opt in under Import library → Enrich music metadata. Local library is preferre
 
 ## v0.8.4 shared mobile contract (draft)
 See [integration status](docs/INTEGRATION_STATUS.md), [sync protocol](docs/SYNC_PROTOCOL.md), [Android requirements](docs/ANDROID_INTEGRATION.md) and [OpenAPI](docs/openapi.yaml) (JSON syntax is valid YAML). GET /api/v1/capabilities advertises actual limits and mobile_sync_ready=false. No database migration or live client authorization. Server contract regression tests added; compile/deploy and Codex review pending.
+
+## v0.8.5 provider identity foundation
+See [media identity](docs/MEDIA_IDENTITY.md). Adds per-user reversible YouTube-to-Tido mapping API and separate journal. No automatic matches or changes to imported favourites/playlist records. Migration 0010. Back up before upgrading. Mobile integration remains gated.

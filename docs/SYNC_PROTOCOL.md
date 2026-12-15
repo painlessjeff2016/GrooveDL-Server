@@ -1,4 +1,4 @@
-# Sync protocol — draft 0.1.4
+# Sync protocol — draft 0.2.0
 Current server contract, incorporating hardening.1–4. Android baseline c010628. This describes existing wire behavior, not agreement on future semantics. **No live Android synchronization until mobile_sync_ready is true and both sides approve.**
 
 ## Transport and discovery
@@ -45,3 +45,6 @@ tests/fixtures/sync-example.json is a synthetic wire example, not a real account
 
 ## Mobile authentication baseline
 App auth requests use Axum's default 2 MiB JSON limit. Username is ASCII 3–64 bytes, matched exactly (no trim or lowercase normalization); login throttle groups ASCII-lowercase names. Password 12–256 UTF-8 bytes, device nonblank <=128 bytes. Device list includes own app and browser sessions; expires_at Unix seconds or null, timestamps SQLite UTC text. DELETE /devices/{id} returns 404 for absent, already revoked or foreign IDs. POST /logout returns 401 on repeated use of revoked token. Revoke-others and inactive cleanup are supported own-account operations. 429 may also indicate password worker saturation. No new token lifecycle policy or deployment approval yet (#6).
+
+## Media identity extension
+See MEDIA_IDENTITY.md for independent mapping journal and structured mapping errors. The existing structured_error_scope describes the four original sync resources; mapping routes also use the same envelope and response budget. No live sync authorization.
