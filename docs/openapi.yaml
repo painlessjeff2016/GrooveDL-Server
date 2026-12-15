@@ -1,0 +1,1880 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GrooveDL mobile synchronization API (draft)",
+    "version": "0.1.0-draft",
+    "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/capabilities": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "security": [],
+        "description": "Draft capability advertisement; mobile_sync_ready=false prohibits live integration."
+      }
+    },
+    "/api/v1/favourites": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "count",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "track",
+                                  "artist",
+                                  "album"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 200
+                    },
+                    "count": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "description": "Current active view, not a sync journal."
+      }
+    },
+    "/api/v1/favourites/changes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "changes",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "track",
+                                  "artist",
+                                  "album"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 200
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/favourites/sync": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "revision"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "enum": [
+                                  "applied",
+                                  "unchanged"
+                                ]
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "current"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "const": "conflict"
+                              },
+                              "current": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/Record"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 100
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "changes"
+                ],
+                "properties": {
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Mutation"
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "track",
+                                "artist",
+                                "album"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "maxItems": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "UTF-8 body max 1048576 bytes. Validate all mutations before writing; conflicts are per item."
+      }
+    },
+    "/api/v1/profiles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "count",
+                    "cursor",
+                    "has_more",
+                    "selection"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "profile",
+                                  "selection"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 50
+                    },
+                    "count": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Record"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "description": "Current active view, not a sync journal."
+      }
+    },
+    "/api/v1/profiles/changes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "changes",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "profile",
+                                  "selection"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 50
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/sync": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "revision"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "enum": [
+                                  "applied",
+                                  "unchanged"
+                                ]
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "current"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "const": "conflict"
+                              },
+                              "current": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/Record"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 25
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "changes"
+                ],
+                "properties": {
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Mutation"
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "profile",
+                                "selection"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "maxItems": 25
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "UTF-8 body max 1048576 bytes. Validate all mutations before writing; conflicts are per item."
+      }
+    },
+    "/api/v1/library": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "count",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "playlist",
+                                  "preferences"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 2
+                    },
+                    "count": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "description": "Current active view, not a sync journal."
+      }
+    },
+    "/api/v1/library/changes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "changes",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "playlist",
+                                  "preferences"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 2
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/library/sync": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "revision"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "enum": [
+                                  "applied",
+                                  "unchanged"
+                                ]
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "current"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "const": "conflict"
+                              },
+                              "current": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/Record"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 10
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "changes"
+                ],
+                "properties": {
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Mutation"
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "playlist",
+                                "preferences"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "maxItems": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "UTF-8 body max 10485760 bytes. Validate all mutations before writing; conflicts are per item."
+      }
+    },
+    "/api/v1/songs": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "count",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "track"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 200
+                    },
+                    "count": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Current active view, not a sync journal."
+      }
+    },
+    "/api/v1/songs/changes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "changes",
+                    "cursor",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Record"
+                          },
+                          {
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "track"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 200
+                    },
+                    "cursor": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/songs/sync": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "revision"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "enum": [
+                                  "applied",
+                                  "unchanged"
+                                ]
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "format": "int64",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "status",
+                              "current"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                              },
+                              "status": {
+                                "const": "conflict"
+                              },
+                              "current": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/Record"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "maxItems": 100
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "changes"
+                ],
+                "properties": {
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Mutation"
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "track"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "maxItems": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "UTF-8 body max 2097152 bytes. Validate all mutations before writing; conflicts are per item."
+      }
+    },
+    "/api/v1/login": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "token",
+                    "device_id",
+                    "user_id"
+                  ],
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "device_id": {
+                      "type": "string"
+                    },
+                    "user_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password",
+                  "device"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{3,64}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "12–256 UTF-8 bytes"
+                  },
+                  "device": {
+                    "type": "string",
+                    "description": "Nonblank, at most 128 UTF-8 bytes"
+                  },
+                  "invitation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/register": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "token",
+                    "device_id",
+                    "user_id"
+                  ],
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "device_id": {
+                      "type": "string"
+                    },
+                    "user_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password",
+                  "device",
+                  "invitation"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{3,64}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "12–256 UTF-8 bytes"
+                  },
+                  "device": {
+                    "type": "string",
+                    "description": "Nonblank, at most 128 UTF-8 bytes"
+                  },
+                  "invitation": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "username",
+                    "role",
+                    "device_id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "enum": [
+                        "admin",
+                        "user"
+                      ]
+                    },
+                    "device_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        }
+      }
+    },
+    "/api/v1/logout": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "revoked"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; body is not a stable JSON error envelope."
+          },
+          "401": {
+            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+          },
+          "403": {
+            "description": "Forbidden; body is not a stable JSON error envelope."
+          },
+          "404": {
+            "description": "Not found; body is not a stable JSON error envelope."
+          },
+          "409": {
+            "description": "Account conflict; body is not a stable JSON error envelope."
+          },
+          "413": {
+            "description": "Body too large; body is not a stable JSON error envelope."
+          },
+          "415": {
+            "description": "Unsupported content type; body is not a stable JSON error envelope."
+          },
+          "422": {
+            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+          },
+          "429": {
+            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+          },
+          "500": {
+            "description": "Server error; body is not a stable JSON error envelope."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Record": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "metadata",
+          "deleted",
+          "revision"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Resource-specific validation and UTF-8 byte limits in SYNC_PROTOCOL.md. Unknown fields are preserved only if clients send them back."
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        }
+      },
+      "Mutation": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "metadata",
+          "deleted",
+          "base_revision"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Resource-specific validation and UTF-8 byte limits in SYNC_PROTOCOL.md. Unknown fields are preserved only if clients send them back."
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "base_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

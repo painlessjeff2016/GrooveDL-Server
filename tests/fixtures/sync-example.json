@@ -1,0 +1,65 @@
+{
+  "description": "Synthetic example; revisions illustrative, not universal. Client tests must use returned revisions.",
+  "create": {
+    "changes": [
+      {
+        "key": "tido-example:track:1",
+        "kind": "track",
+        "base_revision": 0,
+        "deleted": false,
+        "metadata": {
+          "title": "Example",
+          "artist": "Artist"
+        }
+      }
+    ]
+  },
+  "applied": {
+    "results": [
+      {
+        "key": "tido-example:track:1",
+        "status": "applied",
+        "revision": 17
+      }
+    ]
+  },
+  "retry": {
+    "results": [
+      {
+        "key": "tido-example:track:1",
+        "status": "unchanged",
+        "revision": 17
+      }
+    ]
+  },
+  "conflict": {
+    "results": [
+      {
+        "key": "tido-example:track:1",
+        "status": "conflict",
+        "current": {
+          "key": "tido-example:track:1",
+          "kind": "track",
+          "metadata": {
+            "title": "Edited"
+          },
+          "deleted": false,
+          "revision": 18
+        }
+      }
+    ]
+  },
+  "delete_page": {
+    "changes": [
+      {
+        "key": "tido-example:track:1",
+        "kind": "track",
+        "metadata": {},
+        "deleted": true,
+        "revision": 19
+      }
+    ],
+    "cursor": 19,
+    "has_more": false
+  }
+}

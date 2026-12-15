@@ -1,3 +1,5 @@
+mod capabilities;
+#[cfg(test)] mod contract_tests;
 mod music_resolver;
 mod songs;
 mod youtube;
@@ -24,7 +26,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .create_if_missing(true).foreign_keys(true).journal_mode(SqliteJournalMode::Wal);
     let db = SqlitePoolOptions::new().max_connections(5).connect_with(options).await?;
     sqlx::migrate!().run(&db).await?;
-    let app = Router::new().route("/health", get(health)).merge(auth::routes()).merge(web::routes()).merge(favourites::routes()).merge(profiles::routes()).merge(library::routes()).merge(backups::routes()).merge(youtube::routes()).merge(songs::routes()).merge(music_resolver::routes()).with_state(db);
+    let app = Router::new().route("/health", get(health)).merge(auth::routes()).merge(web::routes()).merge(favourites::routes()).merge(profiles::routes()).merge(library::routes()).merge(backups::routes()).merge(youtube::routes()).merge(songs::routes()).merge(music_resolver::routes()).merge(capabilities::routes()).with_state(db);
     let bind = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8787".into());
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     println!("GrooveDL Server listening on {bind}");

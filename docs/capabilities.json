@@ -1,0 +1,66 @@
+{
+  "contract_version": "0.1.0-draft",
+  "api_version": 1,
+  "mobile_sync_ready": false,
+  "resources": {
+    "favourites": {
+      "mutations": 100,
+      "page": 200,
+      "metadata_bytes": 8192,
+      "request_bytes": 1048576,
+      "kinds": [
+        "track",
+        "artist",
+        "album"
+      ]
+    },
+    "profiles": {
+      "mutations": 25,
+      "page": 50,
+      "metadata_bytes": 32768,
+      "request_bytes": 1048576,
+      "kinds": [
+        "profile",
+        "selection"
+      ]
+    },
+    "library": {
+      "mutations": 10,
+      "page": 2,
+      "metadata_bytes": 8388608,
+      "request_bytes": 10485760,
+      "kinds": [
+        "playlist",
+        "preferences"
+      ],
+      "playlist_occurrences": 10000
+    },
+    "songs": {
+      "mutations": 100,
+      "page": 200,
+      "metadata_bytes": 16384,
+      "request_bytes": 2097152,
+      "kinds": [
+        "track"
+      ],
+      "identity": "youtube_only"
+    }
+  },
+  "features": {
+    "dataset_generation": false,
+    "listening_history": false,
+    "provider_identity": false,
+    "structured_errors": false,
+    "revision_journals": true,
+    "tombstones": true
+  },
+  "blocking_issues": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "cursor_retention": "no_automatic_expiry",
+  "response_byte_limit": null
+}
