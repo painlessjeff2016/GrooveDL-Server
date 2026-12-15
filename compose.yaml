@@ -4,6 +4,7 @@ services:
     ports:
       - "127.0.0.1:${GROOVEDL_PORT:-8787}:8787"
     environment:
+      GROOVEDL_YOUTUBE_API_KEY: "${GROOVEDL_YOUTUBE_API_KEY:-}"
       GROOVEDL_COOKIE_SECURE: "${GROOVEDL_COOKIE_SECURE:-true}"
       GROOVEDL_SETUP_TOKEN: "${GROOVEDL_SETUP_TOKEN:-}"
     volumes:

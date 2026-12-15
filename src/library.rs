@@ -23,7 +23,7 @@ impl Record {
 }
 fn validate(m:&Mutation)->Result<(),StatusCode>{
     if m.key.is_empty() || m.key.len()>256 || !m.key.bytes().all(|b|b.is_ascii_alphanumeric()||b":._-".contains(&b))
-      || !matches!(m.kind.as_str(),"playlist"|"preferences") || m.base_revision<0 || !m.metadata.is_object() || m.metadata.to_string().len()>262144 {
+      || !matches!(m.kind.as_str(),"playlist"|"preferences") || m.base_revision<0 || !m.metadata.is_object() || m.metadata.to_string().len()>8*1024*1024 {
         return Err(StatusCode::BAD_REQUEST);
     }
     if m.kind=="preferences" {
@@ -33,7 +33,7 @@ fn validate(m:&Mutation)->Result<(),StatusCode>{
         if !m.deleted {
             if !m.metadata.get("name").and_then(Value::as_str).is_some_and(|s|!s.trim().is_empty()&&s.len()<=256) {return Err(StatusCode::BAD_REQUEST);}
             let tracks=m.metadata.get("tracks").and_then(Value::as_array).ok_or(StatusCode::BAD_REQUEST)?;
-            if tracks.len()>1000{return Err(StatusCode::BAD_REQUEST);}
+            if tracks.len()>10000{return Err(StatusCode::BAD_REQUEST);}
             let mut ids=std::collections::HashSet::new();
             for track in tracks {
                 let id=track.get("id").and_then(Value::as_str).filter(|s|!s.is_empty()&&s.len()<=256).ok_or(StatusCode::BAD_REQUEST)?;
@@ -46,19 +46,19 @@ fn validate(m:&Mutation)->Result<(),StatusCode>{
 async fn pull(State(db):State<SqlitePool>,headers:HeaderMap,Query(p):Query<Pull>)->Reply{
     let (user,_,_,_)=identity(&db,&headers).await?;
     if p.after<0{return Err(StatusCode::BAD_REQUEST);}
-    let rows=sqlx::query_as::<_,Record>("SELECT library_key,kind,metadata,deleted,revision FROM library_changes WHERE user_id=? AND revision>? ORDER BY revision LIMIT 11").bind(user).bind(p.after).fetch_all(&db).await.map_err(internal)?;
-    let more=rows.len()>10;
-    let changes=rows.into_iter().take(10).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
+    let rows=sqlx::query_as::<_,Record>("SELECT library_key,kind,metadata,deleted,revision FROM library_changes WHERE user_id=? AND revision>? ORDER BY revision LIMIT 3").bind(user).bind(p.after).fetch_all(&db).await.map_err(internal)?;
+    let more=rows.len()>2;
+    let changes=rows.into_iter().take(2).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
     let cursor=changes.last().map(|c|c.revision).unwrap_or(p.after);
     Ok(Json(json!({"changes":changes,"cursor":cursor,"has_more":more})))
 }
 async fn list(State(db):State<SqlitePool>,headers:HeaderMap,Query(p):Query<Pull>)->Reply{
     let (user,_,_,_)=identity(&db,&headers).await?;
     if p.after<0{return Err(StatusCode::BAD_REQUEST);}
-    let rows=sqlx::query_as::<_,Record>("SELECT library_key,kind,metadata,deleted,revision FROM library WHERE user_id=? AND deleted=0 AND revision>? ORDER BY revision LIMIT 11").bind(&user).bind(p.after).fetch_all(&db).await.map_err(internal)?;
+    let rows=sqlx::query_as::<_,Record>("SELECT library_key,kind,metadata,deleted,revision FROM library WHERE user_id=? AND deleted=0 AND revision>? ORDER BY revision LIMIT 3").bind(&user).bind(p.after).fetch_all(&db).await.map_err(internal)?;
     let count:i64=sqlx::query_scalar("SELECT COUNT(*) FROM library WHERE user_id=? AND deleted=0").bind(user).fetch_one(&db).await.map_err(internal)?;
-    let more=rows.len()>10;
-    let items=rows.into_iter().take(10).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
+    let more=rows.len()>2;
+    let items=rows.into_iter().take(2).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
     let cursor=items.last().map(|c|c.revision).unwrap_or(p.after);
     Ok(Json(json!({"items":items,"count":count,"cursor":cursor,"has_more":more})))
 }
@@ -99,7 +99,7 @@ pub fn routes()->Router<SqlitePool>{
     Router::new().route("/api/v1/library",get(list))
         .route("/api/v1/library/changes",get(pull))
         .route("/api/v1/library/sync",post(push))
-        .layer(DefaultBodyLimit::max(3*1024*1024))
+        .layer(DefaultBodyLimit::max(10*1024*1024))
 }
 #[cfg(test)]
 mod tests{
