@@ -54,3 +54,6 @@ See LISTENING_HISTORY.md for independent journal, immutable events, deduplicatio
 
 ## Proposed taste and preferences extension
 TASTE_PREFERENCES.md describes the pending #5 proposal, not current API behavior. Existing flexible metadata storage and discovery remain unchanged pending agreement.
+
+## 0.4.4 draft / 0.8.8-alpha.4
+Taste preferences proposal 4.1 is implemented in a gated alpha candidate. See TASTE_PREFERENCES.md and TASTE_IMPLEMENTATION.md. Read unions include quarantined markers with null metadata; writes never accept markers. POST /api/v1/taste/sanitize and GET /api/v1/export require exact stable account assertion for both bearer and cookie, plus pinned dataset headers. Export format v2 is active-only and incomplete for quarantined records. Profile/settings conversion uses explicit convert_legacy:true with exact revision and preservation checks. No live sync or deployment approval. The previous 0.4.3 contract is superseded only for isolated alpha testing.

@@ -95,12 +95,12 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const c of captures){
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
-  const isSync=[fav,prof,lib,song,'/api/v1/media/mappings','/api/v1/history'].some(p=>path===p||path.startsWith(p+'/'));
+  const isSync=[fav,prof,lib,song,'/api/v1/media/mappings','/api/v1/history','/api/v1/taste/sanitize','/api/v1/export'].some(p=>path===p||path.startsWith(p+'/'));
   if(c.status!==200&&!isSync)continue; // Auth errors deliberately outside structured scope.
   const response=spec.paths[path][c.method.toLowerCase()].responses[String(c.status)];
   assert(response?.content?.['application/json']?.schema,'Missing response schema: '+c.method+' '+path+' '+c.status);
   assert.match(c.content_type||'',/^application\/json(?:;|$)/i);
-  if(isSync)assert(Buffer.byteLength(c.raw,'utf8')<=read('docs/capabilities.json').response_byte_limit);
+  if(isSync&&path!=='/api/v1/export')assert(Buffer.byteLength(c.raw,'utf8')<=read('docs/capabilities.json').response_byte_limit);
   if(c.guarded){
    for(const [name,value] of [['X-GrooveDL-Deployment',c.expected_dataset.deployment_id],['X-GrooveDL-Generation',c.expected_dataset.generation]]){assert.equal(c.headers[name],value);check(response.headers[name].schema,value);}
    assert.equal(c.headers['Cache-Control'],'no-store');
@@ -127,6 +127,7 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const key of ['POST /api/v1/favourites/sync 409','GET /api/v1/favourites/changes 409'])assert(errorCovered.has(key),key);
  const guardPaths=Object.entries(spec.paths).filter(([p])=>/^\/api\/v1\/(favourites|profiles|library|songs|media\/mappings|history)(\/|$)/.test(p));
  for(const [p,ops] of guardPaths)for(const method of Object.keys(ops)){const key=method.toUpperCase()+' '+p;const statuses=guardCovered.get(key);assert(statuses,key);for(const code of [200,401,409])assert(statuses.has(code),key+' '+code);assert(statuses.has(400)||statuses.has(422),key+' handler error');}
+ for(const [key,codes] of [['POST /api/v1/taste/sanitize',[200,400,401,404,409,413,415,422,500]],['GET /api/v1/export',[200,401,409]]]){const statuses=guardCovered.get(key);assert(statuses,key);for(const code of codes)assert(statuses.has(code),key+' '+code);}
  console.log('Production guard header validation: '+guardCovered.size+' routes');
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }

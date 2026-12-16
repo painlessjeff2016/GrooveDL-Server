@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.4.3-draft",
+  "contract_version": "0.4.4-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -52,7 +52,10 @@
     "provider_identity": true,
     "structured_errors": true,
     "revision_journals": true,
-    "tombstones": true
+    "tombstones": true,
+    "taste_preferences_v1": true,
+    "quarantine_projection": true,
+    "explicit_legacy_conversion": true
   },
   "blocking_issues": [
     1,
@@ -64,7 +67,7 @@
   ],
   "cursor_retention": "no_automatic_expiry",
   "response_byte_limit": 20971520,
-  "structured_error_scope": "sync_resources_only",
+  "structured_error_scope": "sync_resources_sanitize_export",
   "media_identity": {
     "schema_version": 1,
     "mapping_states": [
@@ -94,7 +97,6 @@
       "legacy_qualified"
     ]
   },
-  "server_version": "0.8.7-alpha.3",
   "dataset_identity": {
     "endpoint": "/api/v1/dataset",
     "deployment_header": "X-GrooveDL-Deployment",
@@ -102,5 +104,14 @@
     "required": true,
     "reset_status": 409,
     "reset_code": "reset_required"
-  }
+  },
+  "taste_preferences": {
+    "schema_version": 1,
+    "sanitize_endpoint": "/api/v1/taste/sanitize",
+    "sanitize_request_bytes": 4096,
+    "personal_export_version": 2,
+    "quarantine_marker": true,
+    "account_assertion_required": true
+  },
+  "server_version": "0.8.8-alpha.4"
 }

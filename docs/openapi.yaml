@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.4.3-draft",
-    "description": "Implemented mobile-facing subset in server 0.8.4. NOT approved for live sync. See SYNC_PROTOCOL.md; browser/admin/import endpoints excluded."
+    "version": "0.4.4-draft",
+    "description": "Implemented draft synchronization and taste metadata API in server 0.8.8-alpha.4. Not approved for live sync. See SYNC_PROTOCOL.md and TASTE_PREFERENCES.md."
   },
   "servers": [
     {
@@ -8864,6 +8864,637 @@
           }
         }
       }
+    },
+    "/api/v1/taste/sanitize": {
+      "post": {
+        "description": "Owner-only, exact-revision sanitization; max 4096 raw bytes. No submitted replacement metadata. See proposal 4.1 rejection matrix.",
+        "parameters": [
+          {
+            "name": "X-GrooveDL-Deployment",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Generation",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": true,
+            "description": "Required for both bearer and cookie authentication; exactly one value equal to the authenticated stable account ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SanitizeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanitizeSuccess"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Account, dataset or revision conflict",
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SyncError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Response budget exceeded; transaction rolled back before commit, split batch or contact operator if single record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/export": {
+      "get": {
+        "description": "Personal active-only export v2. Markers are incomplete data, never a full restore. Account and dataset assertions required for both authentication methods.",
+        "parameters": [
+          {
+            "name": "X-GrooveDL-Deployment",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Generation",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "X-GrooveDL-Account",
+            "in": "header",
+            "required": true,
+            "description": "Required for both bearer and cookie authentication; exactly one value equal to the authenticated stable account ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalExport"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Account, dataset or revision conflict",
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DatasetReset"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountChanged"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SyncError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured synchronization error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncError"
+                }
+              }
+            },
+            "headers": {
+              "X-GrooveDL-Deployment": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "X-GrooveDL-Generation": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9052,39 +9683,75 @@
         ]
       },
       "FavouritesRecord": {
-        "allOf": [
+        "oneOf": [
           {
-            "$ref": "#/components/schemas/Record"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "track",
+                          "artist",
+                          "album"
+                        ]
+                      },
+                      "deleted": {
+                        "const": false
+                      },
+                      "metadata": {
+                        "$ref": "#/components/schemas/FavouritesMetadata"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "track",
+                          "artist",
+                          "album"
+                        ]
+                      },
+                      "deleted": {
+                        "const": true
+                      },
+                      "metadata": {
+                        "type": "object",
+                        "maxProperties": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "required": [
+                    "quarantined"
+                  ]
+                }
+              }
+            ]
           },
           {
-            "oneOf": [
+            "allOf": [
               {
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
-                  },
-                  "kind": {
-                    "enum": [
-                      "track",
-                      "artist",
-                      "album"
-                    ]
-                  },
-                  "deleted": {
-                    "const": false
-                  },
-                  "metadata": {
-                    "$ref": "#/components/schemas/FavouritesMetadata"
-                  }
-                }
+                "$ref": "#/components/schemas/QuarantinedRecord"
               },
               {
                 "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
-                  },
                   "kind": {
                     "enum": [
                       "track",
@@ -9092,12 +9759,9 @@
                       "album"
                     ]
                   },
-                  "deleted": {
-                    "const": true
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "maxProperties": 0
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9:._-]{1,256}$"
                   }
                 }
               }
@@ -9159,54 +9823,89 @@
         ]
       },
       "ProfileRecord": {
-        "allOf": [
+        "oneOf": [
           {
-            "$ref": "#/components/schemas/Record"
-          },
-          {
-            "oneOf": [
+            "allOf": [
               {
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
-                    "not": {
-                      "const": "active"
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                        "not": {
+                          "const": "active"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "profile"
+                        ]
+                      },
+                      "deleted": {
+                        "const": false
+                      },
+                      "metadata": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
                     }
                   },
-                  "kind": {
-                    "enum": [
-                      "profile"
-                    ]
-                  },
-                  "deleted": {
-                    "const": false
-                  },
-                  "metadata": {
-                    "$ref": "#/components/schemas/ProfileMetadata"
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                        "not": {
+                          "const": "active"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "profile"
+                        ]
+                      },
+                      "deleted": {
+                        "const": true
+                      },
+                      "metadata": {
+                        "type": "object",
+                        "maxProperties": 0
+                      }
+                    }
                   }
+                ]
+              },
+              {
+                "not": {
+                  "required": [
+                    "quarantined"
+                  ]
                 }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuarantinedRecord"
               },
               {
                 "properties": {
+                  "kind": {
+                    "enum": [
+                      "profile"
+                    ]
+                  },
                   "key": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9:._-]{1,256}$",
                     "not": {
                       "const": "active"
                     }
-                  },
-                  "kind": {
-                    "enum": [
-                      "profile"
-                    ]
-                  },
-                  "deleted": {
-                    "const": true
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "maxProperties": 0
                   }
                 }
               }
@@ -9239,7 +9938,18 @@
                     "const": false
                   },
                   "metadata": {
-                    "$ref": "#/components/schemas/ProfileMetadata"
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/ProfileMetadata"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "schema_version"
+                        ],
+                        "additionalProperties": true
+                      }
+                    ]
                   }
                 }
               },
@@ -9266,31 +9976,69 @@
                 }
               }
             ]
+          },
+          {
+            "properties": {
+              "convert_legacy": {
+                "type": "boolean",
+                "description": "Explicit legacy conversion; only exact current live revision and deterministic preservation of all old fields, no inferred identities or quality."
+              }
+            }
           }
         ]
       },
       "SelectionRecord": {
-        "allOf": [
+        "oneOf": [
           {
-            "$ref": "#/components/schemas/Record"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "properties": {
+                  "key": {
+                    "const": "active"
+                  },
+                  "kind": {
+                    "enum": [
+                      "selection"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/SelectionMetadata"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "quarantined"
+                  ]
+                }
+              }
+            ]
           },
           {
-            "properties": {
-              "key": {
-                "const": "active"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuarantinedRecord"
               },
-              "kind": {
-                "enum": [
-                  "selection"
-                ]
-              },
-              "deleted": {
-                "const": false
-              },
-              "metadata": {
-                "$ref": "#/components/schemas/SelectionMetadata"
+              {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "selection"
+                    ]
+                  },
+                  "key": {
+                    "const": "active"
+                  }
+                }
               }
-            }
+            ]
           }
         ]
       },
@@ -9320,54 +10068,88 @@
         ]
       },
       "PlaylistRecord": {
-        "allOf": [
+        "oneOf": [
           {
-            "$ref": "#/components/schemas/Record"
-          },
-          {
-            "oneOf": [
+            "allOf": [
               {
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9:._-]{1,256}$",
-                    "not": {
-                      "const": "settings"
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                        "not": {
+                          "const": "settings"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "playlist"
+                        ]
+                      },
+                      "deleted": {
+                        "const": false
+                      },
+                      "metadata": {
+                        "$ref": "#/components/schemas/PlaylistMetadata"
+                      }
                     }
                   },
-                  "kind": {
-                    "enum": [
-                      "playlist"
-                    ]
-                  },
-                  "deleted": {
-                    "const": false
-                  },
-                  "metadata": {
-                    "$ref": "#/components/schemas/PlaylistMetadata"
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                        "not": {
+                          "const": "settings"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "playlist"
+                        ]
+                      },
+                      "deleted": {
+                        "const": true
+                      },
+                      "metadata": {
+                        "type": "object",
+                        "maxProperties": 0
+                      }
+                    }
                   }
+                ]
+              },
+              {
+                "not": {
+                  "required": [
+                    "quarantined"
+                  ]
                 }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuarantinedRecord"
               },
               {
                 "properties": {
+                  "kind": {
+                    "enum": [
+                      "playlist"
+                    ]
+                  },
                   "key": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9:._-]{1,256}$",
                     "not": {
                       "const": "settings"
                     }
-                  },
-                  "kind": {
-                    "enum": [
-                      "playlist"
-                    ]
-                  },
-                  "deleted": {
-                    "const": true
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "maxProperties": 0
                   }
                 }
               }
@@ -9431,27 +10213,57 @@
         ]
       },
       "PreferencesRecord": {
-        "allOf": [
+        "oneOf": [
           {
-            "$ref": "#/components/schemas/Record"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "properties": {
+                  "key": {
+                    "const": "settings"
+                  },
+                  "kind": {
+                    "enum": [
+                      "preferences"
+                    ]
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "metadata": {
+                    "$ref": "#/components/schemas/PreferencesMetadata"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "quarantined"
+                  ]
+                }
+              }
+            ]
           },
           {
-            "properties": {
-              "key": {
-                "const": "settings"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuarantinedRecord"
               },
-              "kind": {
-                "enum": [
-                  "preferences"
-                ]
-              },
-              "deleted": {
-                "const": false
-              },
-              "metadata": {
-                "$ref": "#/components/schemas/PreferencesMetadata"
+              {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "preferences"
+                    ]
+                  },
+                  "key": {
+                    "const": "settings"
+                  }
+                }
               }
-            }
+            ]
           }
         ]
       },
@@ -9477,52 +10289,91 @@
                 "$ref": "#/components/schemas/PreferencesMetadata"
               }
             }
+          },
+          {
+            "properties": {
+              "convert_legacy": {
+                "type": "boolean",
+                "description": "Explicit legacy conversion; only exact current live revision and deterministic preservation of all old fields, no inferred identities or quality."
+              }
+            }
           }
         ]
       },
       "SongsRecord": {
-        "allOf": [
+        "oneOf": [
           {
-            "$ref": "#/components/schemas/Record"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "track"
+                        ]
+                      },
+                      "deleted": {
+                        "const": false
+                      },
+                      "metadata": {
+                        "$ref": "#/components/schemas/SongsMetadata"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "track"
+                        ]
+                      },
+                      "deleted": {
+                        "const": true
+                      },
+                      "metadata": {
+                        "type": "object",
+                        "maxProperties": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "required": [
+                    "quarantined"
+                  ]
+                }
+              }
+            ]
           },
           {
-            "oneOf": [
+            "allOf": [
               {
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
-                  },
-                  "kind": {
-                    "enum": [
-                      "track"
-                    ]
-                  },
-                  "deleted": {
-                    "const": false
-                  },
-                  "metadata": {
-                    "$ref": "#/components/schemas/SongsMetadata"
-                  }
-                }
+                "$ref": "#/components/schemas/QuarantinedRecord"
               },
               {
                 "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
-                  },
                   "kind": {
                     "enum": [
                       "track"
                     ]
                   },
-                  "deleted": {
-                    "const": true
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "maxProperties": 0
+                  "key": {
+                    "type": "string",
+                    "pattern": "^youtube:[A-Za-z0-9_-]{11}$"
                   }
                 }
               }
@@ -9776,6 +10627,15 @@
               },
               "tombstones": {
                 "type": "boolean"
+              },
+              "taste_preferences_v1": {
+                "const": true
+              },
+              "quarantine_projection": {
+                "const": true
+              },
+              "explicit_legacy_conversion": {
+                "const": true
               }
             },
             "required": [
@@ -9784,7 +10644,10 @@
               "provider_identity",
               "structured_errors",
               "revision_journals",
-              "tombstones"
+              "tombstones",
+              "taste_preferences_v1",
+              "quarantine_projection",
+              "explicit_legacy_conversion"
             ]
           },
           "blocking_issues": {
@@ -9809,7 +10672,7 @@
             ]
           },
           "structured_error_scope": {
-            "const": "sync_resources_only"
+            "const": "sync_resources_sanitize_export"
           },
           "media_identity": {
             "type": "object",
@@ -9943,6 +10806,37 @@
               "reset_status",
               "reset_code"
             ]
+          },
+          "taste_preferences": {
+            "type": "object",
+            "required": [
+              "schema_version",
+              "sanitize_endpoint",
+              "sanitize_request_bytes",
+              "personal_export_version",
+              "quarantine_marker",
+              "account_assertion_required"
+            ],
+            "properties": {
+              "schema_version": {
+                "const": 1
+              },
+              "sanitize_endpoint": {
+                "const": "/api/v1/taste/sanitize"
+              },
+              "sanitize_request_bytes": {
+                "const": 4096
+              },
+              "personal_export_version": {
+                "const": 2
+              },
+              "quarantine_marker": {
+                "const": true
+              },
+              "account_assertion_required": {
+                "const": true
+              }
+            }
           }
         },
         "required": [
@@ -9958,7 +10852,8 @@
           "structured_error_scope",
           "media_identity",
           "listening_history",
-          "dataset_identity"
+          "dataset_identity",
+          "taste_preferences"
         ]
       },
       "Device": {
@@ -10474,6 +11369,255 @@
               },
               "message": {
                 "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "QuarantinedRecord": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+          },
+          "kind": {
+            "enum": [
+              "profile",
+              "preferences",
+              "selection",
+              "playlist",
+              "track",
+              "artist",
+              "album"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "format": "int64",
+            "x-int64": true,
+            "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+          },
+          "deleted": {
+            "const": false
+          },
+          "metadata": {
+            "type": "null"
+          },
+          "quarantined": {
+            "const": true
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "revision",
+          "deleted",
+          "metadata",
+          "quarantined"
+        ],
+        "additionalProperties": false
+      },
+      "SanitizeRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "resource": {
+                "const": "profiles"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+                "not": {
+                  "const": "active"
+                }
+              },
+              "base_revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9223372036854775807,
+                "format": "int64",
+                "x-int64": true,
+                "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+              },
+              "confirmed": {
+                "const": true
+              }
+            },
+            "required": [
+              "resource",
+              "key",
+              "base_revision",
+              "confirmed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resource": {
+                "const": "library"
+              },
+              "key": {
+                "const": "settings"
+              },
+              "base_revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9223372036854775807,
+                "format": "int64",
+                "x-int64": true,
+                "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+              },
+              "confirmed": {
+                "const": true
+              }
+            },
+            "required": [
+              "resource",
+              "key",
+              "base_revision",
+              "confirmed"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SanitizeSuccess": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "applied"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "format": "int64",
+            "x-int64": true,
+            "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+          }
+        },
+        "required": [
+          "status",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalExport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "format",
+          "format_version",
+          "exported_at",
+          "favourites",
+          "profiles",
+          "library",
+          "songs",
+          "media_mappings",
+          "listening_history"
+        ],
+        "properties": {
+          "format": {
+            "const": "groovedl-personal-export"
+          },
+          "format_version": {
+            "const": 2
+          },
+          "exported_at": {
+            "type": "string"
+          },
+          "favourites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FavouritesRecord"
+            }
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ProfileRecord"
+                },
+                {
+                  "$ref": "#/components/schemas/SelectionRecord"
+                }
+              ]
+            }
+          },
+          "library": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PlaylistRecord"
+                },
+                {
+                  "$ref": "#/components/schemas/PreferencesRecord"
+                }
+              ]
+            }
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SongsRecord"
+            }
+          },
+          "media_mappings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target",
+                "state",
+                "revision"
+              ],
+              "properties": {
+                "source": {
+                  "$ref": "#/components/schemas/YouTubeRef"
+                },
+                "target": {
+                  "$ref": "#/components/schemas/TidoTrackRef"
+                },
+                "state": {
+                  "const": "user_confirmed"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-int64": true,
+                  "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "listening_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "revision",
+                "event"
+              ],
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-int64": true,
+                  "description": " Exact signed 64-bit integer; validate raw JSON numeric token without rounding.",
+                  "format": "int64"
+                },
+                "event": {
+                  "$ref": "#/components/schemas/ListenEvent"
+                }
               }
             }
           }
