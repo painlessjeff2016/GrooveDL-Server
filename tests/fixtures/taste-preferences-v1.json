@@ -389,6 +389,13 @@
       "expected": [
         "LOSSLESS",
         "HIGH"
+      ],
+      "supported": [
+        "LOW",
+        "HIGH",
+        "LOSSLESS",
+        "HIRES",
+        "MAX"
       ]
     },
     {
@@ -400,6 +407,13 @@
       "local": "LOSSLESS",
       "expected": [
         "LOSSLESS"
+      ],
+      "supported": [
+        "LOW",
+        "HIGH",
+        "LOSSLESS",
+        "HIRES",
+        "MAX"
       ]
     },
     {
@@ -411,6 +425,13 @@
       "local": "LOSSLESS",
       "expected": [
         "LOSSLESS"
+      ],
+      "supported": [
+        "LOW",
+        "HIGH",
+        "LOSSLESS",
+        "HIRES",
+        "MAX"
       ]
     },
     {
@@ -419,7 +440,14 @@
         "HIGH"
       ],
       "local": "LOSSLESS",
-      "expected": []
+      "expected": [],
+      "supported": [
+        "LOW",
+        "HIGH",
+        "LOSSLESS",
+        "HIRES",
+        "MAX"
+      ]
     },
     {
       "intent": "data_saver",
@@ -427,6 +455,41 @@
         "HIGH"
       ],
       "local": "HIGH",
+      "expected": [],
+      "supported": [
+        "LOW",
+        "HIGH",
+        "LOSSLESS",
+        "HIRES",
+        "MAX"
+      ]
+    },
+    {
+      "intent": "hires_preferred",
+      "manifest": [
+        "HIRES",
+        "LOSSLESS",
+        "HIGH"
+      ],
+      "supported": [
+        "LOSSLESS",
+        "HIGH"
+      ],
+      "local": "LOSSLESS",
+      "expected": [
+        "LOSSLESS",
+        "HIGH"
+      ]
+    },
+    {
+      "intent": "automatic",
+      "manifest": [
+        "LOSSLESS"
+      ],
+      "supported": [
+        "HIGH"
+      ],
+      "local": "LOSSLESS",
       "expected": []
     }
   ],
@@ -480,7 +543,8 @@
     "cache",
     "updater",
     "installsettings",
-    "continueplaying"
+    "continueplaying",
+    "accounttoken"
   ],
   "rule_cases": [
     {
@@ -542,6 +606,96 @@
         "excluded": true,
         "weight": 0
       }
+    }
+  ],
+  "retry_cases": [
+    {
+      "results": [
+        "format_unavailable",
+        "unsupported_format",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES",
+        "LOSSLESS",
+        "HIGH"
+      ],
+      "terminal": "ok"
+    },
+    {
+      "results": [
+        "format_unavailable",
+        "format_unavailable",
+        "format_unavailable",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES",
+        "LOSSLESS",
+        "HIGH"
+      ],
+      "terminal": "exhausted"
+    },
+    {
+      "results": [
+        "authentication",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES"
+      ],
+      "terminal": "authentication"
+    },
+    {
+      "results": [
+        "network",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES"
+      ],
+      "terminal": "network"
+    },
+    {
+      "results": [
+        "entitlement",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES"
+      ],
+      "terminal": "entitlement"
+    },
+    {
+      "results": [
+        "encryption",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES"
+      ],
+      "terminal": "encryption"
+    },
+    {
+      "results": [
+        "unknown",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES"
+      ],
+      "terminal": "unknown"
+    },
+    {
+      "results": [
+        "unsupported_format",
+        "ok"
+      ],
+      "attempts": [
+        "HIRES",
+        "LOSSLESS"
+      ],
+      "terminal": "ok"
     }
   ]
 }
