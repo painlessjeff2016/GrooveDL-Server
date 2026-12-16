@@ -113,5 +113,5 @@
     "quarantine_marker": true,
     "account_assertion_required": true
   },
-  "server_version": "0.8.8-alpha.4"
+  "server_version": "0.8.8-alpha.5"
 }

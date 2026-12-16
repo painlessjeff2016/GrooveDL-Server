@@ -83,3 +83,8 @@ console.log('Browser draft isolation, reset freeze and 401 preservation passed')
  assert.equal(vm.runInContext('mergePortable({schema_version:1,x:1},{schema_version:1,x:2},{metadata:{schema_version:1,x:3}}).conflicts[0]',exactCtx),'x');
  assert.throws(()=>vm.runInContext('parseExact(\'{"x":1,"x":2}\')',exactCtx));
  console.log('Exact browser JSON and portable merge checks passed');
+
+ const exactFixture=fs.readFileSync('tests/fixtures/exact-metadata.json','utf8').trim();
+ assert.equal(vm.runInContext('stringifyExact(parseExact('+JSON.stringify(exactFixture)+'))',exactCtx),exactFixture);
+ assert.equal(vm.runInContext('equalExact(parseExact('+JSON.stringify(exactFixture)+').extension,parseExact("9007199254740993"))',exactCtx),false);
+ console.log('Shared exact metadata collision fixture passed');

@@ -442,3 +442,57 @@ async fn taste_runtime_quarantine_sanitize_export_and_rollback(){
  let clean=json!({"resource":"library","key":"settings","base_revision":new,"confirmed":true}).to_string();assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,&clean,false).await.0,409);
  let (_,export)=probe(&app,&id,"GET",exp,own,token,generation,ct,"",false).await;assert_eq!(export["library"][0]["metadata"]["quality_intent"],"standard");
 }
+
+#[tokio::test]
+async fn exact_opaque_objects_and_new_authoring_validation(){
+ let db=fixture_db().await;
+ let app=crate::dataset::sync_routes().merge(crate::backups::routes()).merge(crate::taste_sanitize::routes()).with_state(db.clone());
+ let fixture=crate::exact_json::parse(include_str!("../tests/fixtures/exact-metadata.json")).unwrap();
+ let tag="$serde_json::private::Number";
+ for (resource,kind,key,metadata) in [
+ ("profiles","profile","profile:bad",json!({"name":"New legacy","artist_rules":42,"notes":{"bad":"shape"}})),
+ ("library","preferences","settings",json!({"quality_intent":"MAX"})),
+ ("profiles","profile","profile:missing",json!({"name":"New legacy"})),
+ ("library","preferences","settings",json!({})),
+ ("profiles","profile","profile:bad",json!({"schema_version":1,"name":"Bad","artist_rules":42,"genre_rules":[]})),
+ ("library","preferences","settings",json!({"schema_version":1,"quality_intent":"MAX"}))
+ ]{
+  let path=format!("/api/v1/{resource}/sync");
+  assert_eq!(call(&app,"POST",&path,json!({"changes":[{"key":key,"kind":kind,"base_revision":0,"deleted":false,"metadata":metadata}]})).await.0,400);
+ }
+ let count:i64=sqlx::query_scalar("SELECT COUNT(*) FROM library").fetch_one(&db).await.unwrap();assert_eq!(count,0);
+ let count:i64=sqlx::query_scalar("SELECT COUNT(*) FROM profiles").fetch_one(&db).await.unwrap();assert_eq!(count,0);
+ for (resource,key,kind,mut md) in [
+ ("favourites","track:opaque","track",json!({"title":"Track"})),
+ ("songs","youtube:AAAAAAAAAAA","track",json!({"title":"Track","youtube_id":"AAAAAAAAAAA"})),
+ ("library","playlist:opaque","playlist",json!({"name":"Playlist","tracks":[]}))
+ ]{
+  md["opaque"]=fixture.clone();
+  let path=format!("/api/v1/{resource}/sync");
+  let body=json!({"changes":[{"key":key,"kind":kind,"base_revision":0,"deleted":false,"metadata":md}]});
+  let (status,r)=call(&app,"POST",&path,body.clone()).await;assert_eq!(status,200);assert_eq!(r["results"][0]["status"],"applied");
+  let (_,r)=call(&app,"POST",&path,body).await;assert_eq!(r["results"][0]["status"],"unchanged");
+  let (_,page)=call(&app,"GET",&format!("/api/v1/{resource}/changes"),Value::Null).await;
+  assert!(page["changes"][0]["metadata"]["opaque"]["extension"].is_object());assert_eq!(page["changes"][0]["metadata"]["opaque"]["extension"][tag],"9007199254740993");
+  assert!(crate::taste::equal(&page["changes"][0]["metadata"]["opaque"],&fixture));
+ }
+ let old=crate::exact_json::parse(&format!(r#"{{"quality":"lossless","opaque":{}}}"#,fixture)).unwrap();
+ let rev=sqlx::query("INSERT INTO library_changes(user_id,library_key,kind,metadata,deleted) VALUES('contract','settings','preferences',?,0)").bind(old.to_string()).execute(&db).await.unwrap().last_insert_rowid();
+ sqlx::query("INSERT INTO library(user_id,library_key,kind,metadata,deleted,revision) VALUES('contract','settings','preferences',?,0,?)").bind(old.to_string()).bind(rev).execute(&db).await.unwrap();
+ let (_,page)=call(&app,"GET","/api/v1/library",Value::Null).await;
+ let settings=page["items"].as_array().unwrap().iter().find(|x|x["key"]=="settings").unwrap();
+ assert!(crate::taste::equal(&settings["metadata"],&old));
+ let mut converted=old.clone();converted["schema_version"]=json!(1);
+ let (status,r)=call(&app,"POST","/api/v1/library/sync",json!({"changes":[{"key":"settings","kind":"preferences","base_revision":rev,"deleted":false,"metadata":converted,"convert_legacy":true}]})).await;assert_eq!(status,200);let rev=r["results"][0]["revision"].as_i64().unwrap();
+ converted["quality_intent"]=json!("standard");
+ let (status,r)=call(&app,"POST","/api/v1/library/sync",json!({"changes":[{"key":"settings","kind":"preferences","base_revision":rev,"deleted":false,"metadata":converted}]})).await;assert_eq!(status,200);assert_eq!(r["results"][0]["status"],"applied");
+ let (_,export)=call(&app,"GET","/api/v1/export",Value::Null).await;
+ let settings=export["library"].as_array().unwrap().iter().find(|x|x["key"]=="settings").unwrap();
+ assert!(crate::taste::equal(&settings["metadata"]["opaque"],&fixture));
+ converted["accountToken"]=json!("SYNTHETIC_SECRET");
+ let rev=sqlx::query("INSERT INTO library_changes(user_id,library_key,kind,metadata,deleted) VALUES('contract','settings','preferences',?,0)").bind(converted.to_string()).execute(&db).await.unwrap().last_insert_rowid();
+ sqlx::query("UPDATE library SET metadata=?,revision=? WHERE user_id='contract' AND library_key='settings'").bind(converted.to_string()).bind(rev).execute(&db).await.unwrap();
+ let (status,_)=call(&app,"POST","/api/v1/taste/sanitize",json!({"resource":"library","key":"settings","base_revision":rev,"confirmed":true})).await;assert_eq!(status,200);
+ let raw:String=sqlx::query_scalar("SELECT metadata FROM library WHERE user_id='contract' AND library_key='settings'").fetch_one(&db).await.unwrap();
+ let clean=crate::exact_json::parse(&raw).unwrap();assert!(crate::taste::equal(&clean["opaque"],&fixture));assert!(!crate::taste::sensitive(&clean));
+}

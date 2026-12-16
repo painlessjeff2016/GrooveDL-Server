@@ -57,3 +57,5 @@ TASTE_PREFERENCES.md describes the pending #5 proposal, not current API behavior
 
 ## 0.4.4 draft / 0.8.8-alpha.4
 Taste preferences proposal 4.1 is implemented in a gated alpha candidate. See TASTE_PREFERENCES.md and TASTE_IMPLEMENTATION.md. Read unions include quarantined markers with null metadata; writes never accept markers. POST /api/v1/taste/sanitize and GET /api/v1/export require exact stable account assertion for both bearer and cookie, plus pinned dataset headers. Export format v2 is active-only and incomplete for quarantined records. Profile/settings conversion uses explicit convert_legacy:true with exact revision and preservation checks. No live sync or deployment approval. The previous 0.4.3 contract is superseded only for isolated alpha testing.
+
+Alpha.5 correction: new profile/preferences records require schema_version:1 and full authoring validation. Existing legacy records remain editable/convertible, but cannot be duplicated as new legacy records. Opaque literal objects, including keys resembling internal serde number tags, must retain their JSON type; exact numeric parsing applies only to lexical number tokens.

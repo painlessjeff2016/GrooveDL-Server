@@ -305,7 +305,7 @@ async function loadProfiles(more=false){
   if(p.metadata.schema_version!==undefined&&p.metadata.schema_version!==1){entry(list,p.key,'Unsupported profile version · read-only');continue;}
   const actions=document.createElement('div');actions.className='profile-actions';
   const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){report(e);}finally{b.disabled=false;}};actions.append(b);};
-  button('Edit',()=>editProfile(p));if(p.metadata.schema_version===undefined){button('Duplicate',()=>editProfile(p,true));button('Convert to v1',async()=>{
+  button('Edit',()=>editProfile(p));if(p.metadata.schema_version===undefined){button('Convert to v1',async()=>{
  const context=recoveryContext();if(!confirm('Convert this legacy profile? Existing labels and metadata are preserved. No artist IDs will be guessed.'))return;assertRecoveryContext(context);
  const md=legacyConversion(p.metadata,true);await profileWrite({key:p.key,kind:'profile',base_revision:p.revision,deleted:false,metadata:md,convert_legacy:true});await loadProfiles();
  });}

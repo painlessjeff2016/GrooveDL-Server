@@ -3,7 +3,7 @@
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
     "version": "0.4.4-draft",
-    "description": "Implemented draft synchronization and taste metadata API in server 0.8.8-alpha.4. Not approved for live sync. See SYNC_PROTOCOL.md and TASTE_PREFERENCES.md."
+    "description": "Implemented draft synchronization and taste metadata API in server 0.8.8-alpha.5. Not approved for live sync. See SYNC_PROTOCOL.md and TASTE_PREFERENCES.md."
   },
   "servers": [
     {

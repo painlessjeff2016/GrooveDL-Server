@@ -1,6 +1,6 @@
 [package]
 name = "groovedl-server"
-version = "0.8.8-alpha.4"
+version = "0.8.8-alpha.5"
 edition = "2024"
 
 [dependencies]
