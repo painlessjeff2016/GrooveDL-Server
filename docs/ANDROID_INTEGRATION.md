@@ -10,3 +10,6 @@ See MEDIA_IDENTITY.md. Explicit mapping overlay available; never interpret impor
 
 ## 0.8.8 proposal
 See TASTE_PREFERENCES.md and taste-preferences-v1.schema.json for proposed named-profile and portable preference metadata. Not active wire validation; review issue #5 before implementation.
+
+## 0.9.0 handoff (current)
+The historical notes above describe earlier milestones. For current scope, accepted server baseline, staged implementation and gates, use [ANDROID_INTEGRATION_0.9.0.md](ANDROID_INTEGRATION_0.9.0.md). Contract 0.4.5-draft / alpha.6 runtime independently accepted; no live sync or production deployment.
