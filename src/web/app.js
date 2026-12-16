@@ -1,4 +1,71 @@
 'use strict';
+// Exact JSON transport. All integer tokens become safe Number or BigInt;
+// noninteger tokens use a private WeakMap-backed wrapper, never a user-controlled tag.
+const decimalTokens=new WeakMap();
+function exactDecimal(raw){
+ const o=Object.freeze(Object.create(null));decimalTokens.set(o,raw);return o;
+}
+function parseExact(raw){
+ let i=0;const ws=()=>{while(i<raw.length&&/[ \t\r\n]/.test(raw[i]))i++;};
+ const fail=()=>{throw new Error('Invalid or unsupported JSON response.');};
+ function str(){const start=i++;while(i<raw.length){const c=raw[i++];if(c==='\\'){i++;continue;}if(c==='"')return JSON.parse(raw.slice(start,i));}return fail();}
+ function val(depth=0){
+  if(depth>128)return fail();ws();const c=raw[i];
+  if(c==='"')return str();
+  if(c==='{'){i++;ws();const o=Object.create(null);if(raw[i]==='}'){i++;return o;}while(true){ws();if(raw[i]!=='"')return fail();const k=str();if(Object.hasOwn(o,k))return fail();ws();if(raw[i++]!==':')return fail();o[k]=val(depth+1);ws();const sep=raw[i++];if(sep==='}')return o;if(sep!==',')return fail();}}
+  if(c==='['){i++;ws();const a=[];if(raw[i]===']'){i++;return a;}while(true){a.push(val(depth+1));ws();const sep=raw[i++];if(sep===']')return a;if(sep!==',')return fail();}}
+  for(const [word,v] of [['true',true],['false',false],['null',null]])if(raw.startsWith(word,i)){i+=word.length;return v;}
+  const m=/-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;m.lastIndex=i;const match=m.exec(raw);
+  if(!match)return fail();const n=match[0];i+=n.length;
+  if(!/[.eE]/.test(n)){const b=BigInt(n);return b>=BigInt(Number.MIN_SAFE_INTEGER)&&b<=BigInt(Number.MAX_SAFE_INTEGER)?Number(b):b;}
+  return exactDecimal(n);
+ }
+ const v=val();ws();if(i!==raw.length)return fail();return v;
+}
+function stringifyExact(v,pretty=false){
+ const space=pretty?'  ':'';
+ function encode(x,depth){
+  if(x===null)return 'null';
+  if(typeof x==='bigint')return x.toString();
+  if(typeof x==='number'){if(!Number.isSafeInteger(x))throw new Error('Unsafe numeric value.');return String(x);}
+  if(typeof x==='string'||typeof x==='boolean')return JSON.stringify(x);
+  if(x===undefined)return undefined;
+  if(decimalTokens.has(x))return decimalTokens.get(x);
+  const pad=n=>space.repeat(n),sep=pretty?',\n':',',prefix=pretty?'\n':'';
+  if(Array.isArray(x)){const parts=x.map(v=>pad(depth+1)+(encode(v,depth+1)??'null'));return parts.length?'['+prefix+parts.join(sep)+prefix+pad(depth)+']':'[]';}
+  if(typeof x!=='object')throw new Error('Unsupported JSON value.');
+  const parts=Object.entries(x).filter(([,v])=>v!==undefined).map(([k,v])=>pad(depth+1)+JSON.stringify(k)+(pretty?': ':':')+encode(v,depth+1));
+  return parts.length?'{'+prefix+parts.join(sep)+prefix+pad(depth)+'}':'{}';
+ }
+ return encode(v,0);
+}
+const cloneExact=v=>parseExact(stringifyExact(v));
+function numberToken(v){return typeof v==='bigint'||typeof v==='number'?String(v):v&&typeof v==='object'?decimalTokens.get(v):undefined;}
+function numericCanonical(s){
+ const m=/^(-?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$/.exec(s);
+ const frac=m[3]||'',digits=(m[2]+frac).replace(/^0+/,'');if(!digits)return '0';
+ const trimmed=digits.replace(/0+$/,'');return m[1]+trimmed+'e'+(BigInt(m[4]||'0')+BigInt(digits.length-trimmed.length-frac.length));
+}
+function equalExact(a,b){
+ if(a===b)return true;
+ const x=numberToken(a),y=numberToken(b);if(x!==undefined||y!==undefined)return x!==undefined&&y!==undefined&&numericCanonical(x)===numericCanonical(y);
+ if(a===null||b===null||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equalExact(a[k],b[k]));
+}
+function validRevision(v){return (typeof v==='bigint'||Number.isSafeInteger(v))&&v>=1&&v<=9223372036854775807n;}
+function mergePortable(base,local,remote){
+ if(!remote||remote.deleted||quarantined(remote)||base.schema_version!==1||local.schema_version!==1||remote.metadata?.schema_version!==1)return {blocked:true};
+ const md=cloneExact(remote.metadata),conflicts=[];
+ const missing=Symbol('missing'),get=(o,k)=>Object.hasOwn(o,k)?o[k]:missing;
+ for(const k of new Set([...Object.keys(base),...Object.keys(local)])){
+  const b=get(base,k),l=get(local,k),r=get(remote.metadata,k);
+  if(equalExact(b,l))continue;
+  if(!equalExact(b,r)&&!equalExact(l,r)){conflicts.push(k);continue;}
+  if(l===missing)delete md[k];else md[k]=cloneExact(l);
+ }
+ return conflicts.length?{conflicts}:{metadata:md};
+}
+
 const $=id=>document.getElementById(id);
 let token='', me=null, registering=false, favouriteCursor=0;
 let datasetPromise=null, datasetPin=null, datasetFrozen=false, operationEpoch=0, authAttempt=0;
@@ -12,7 +79,7 @@ const reservedPortableKeys=new Set(["password","passwordhash","token","accesstok
 function unsafePortable(v){
  return v!==null&&typeof v==='object'&&Object.entries(v).some(([k,x])=>reservedPortableKeys.has(k.replace(/[^A-Za-z0-9]/g,'').toLowerCase())||unsafePortable(x));
 }
-function unsafeNumber(v){return typeof v==='number'?!Number.isSafeInteger(v):v!==null&&typeof v==='object'&&Object.values(v).some(unsafeNumber);}
+function unsafeNumber(v){return typeof v==='number'&&!Number.isSafeInteger(v)||v!==null&&typeof v==='object'&&Object.values(v).some(unsafeNumber);}
 function quarantined(r){return r?.quarantined===true||r?.metadata===null||unsafePortable(r?.metadata);}
 function draftKey(){return me&&datasetPin?JSON.stringify([location.origin,datasetPin.deployment_id,me.id]):null;}
 function formValues(id,names){const f=$(id).elements;return Object.fromEntries(names.map(n=>[n,f[n].value]));}
@@ -32,7 +99,7 @@ function stashDrafts(){
  if(songDraft.length)drafts.songs=songDraft;
  if(!Object.keys(drafts).length)return savedDrafts.has(key);
  const previous=savedDrafts.get(key)||[];
- previous.push(structuredClone({format:'groovedl-unsent-drafts',account_id:me.id,dataset:datasetPin,drafts}));
+ previous.push(cloneExact({format:'groovedl-unsent-drafts',account_id:me.id,dataset:datasetPin,drafts}));
  savedDrafts.set(key,previous);updateDraftNotice();return true;
 }
 function updateDraftNotice(){const key=draftKey();$('draft-recovery').hidden=!key||!savedDrafts.has(key);}
@@ -57,7 +124,7 @@ async function exportDrafts(){
  const archive=savedDrafts.get(key);
  if(unsafePortable(archive))throw new Error('Draft export blocked: retained metadata contains reserved sensitive fields. Drafts remain in this tab.');
  assertRecoveryContext(context);
- const url=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([stringifyExact(archive,true)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='groovedl-unsent-drafts.json';assertRecoveryContext(context);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function discardDrafts(){
@@ -75,9 +142,9 @@ async function api(path,method='GET',data){
  checkCurrent();
  if(pinned){if(!owner)throw new Error('No pinned account');headers['X-GrooveDL-Account']=owner;headers['X-GrooveDL-Deployment']=pinned.deployment_id;headers['X-GrooveDL-Generation']=pinned.generation;}
  if(data!==undefined)headers['Content-Type']='application/json';
- const r=await fetch(path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'same-origin'});
+ const r=await fetch(path,{method,headers,body:data===undefined?undefined:stringifyExact(data),cache:'no-store',credentials:'same-origin'});
  checkCurrent();
- const payload=await r.json().catch(e=>{if(r.ok)throw e;return null;});
+ const payload=await (typeof r.text==='function'?r.text().then(parseExact):r.json()).catch(e=>{if(r.ok)throw e;return null;});
  checkCurrent();
  if(pinned&&r.status!==401){
   const mismatch=r.headers.get('X-GrooveDL-Deployment')!==pinned.deployment_id||r.headers.get('X-GrooveDL-Generation')!==pinned.generation;
@@ -90,7 +157,7 @@ async function api(path,method='GET',data){
  checkCurrent();return payload;
 }
 async function sanitizeRecord(resource,r,refresh){
- if(!quarantined(r)||!Number.isSafeInteger(r.revision)||r.revision<1)throw new Error('Record cannot be sanitized by this browser.');
+ if(!quarantined(r)||!validRevision(r.revision))throw new Error('Record cannot be sanitized by this browser.');
  const context=recoveryContext();
  if(!confirm('Remove reserved sensitive fields from this current record? Historical database entries and backups are not erased.'))return;
  assertRecoveryContext(context);
@@ -187,12 +254,12 @@ function configureProfile(p){
  $('profile-legacy-fields').hidden=!legacy;$('profile-rule-fields').hidden=!v1;
  f.genres.disabled=f.artists.disabled=!legacy;
  f.artist_rules.disabled=f.genre_rules.disabled=!v1;
- f.artist_rules.value=JSON.stringify(p?.metadata?.artist_rules??[],null,2);
- f.genre_rules.value=JSON.stringify(p?.metadata?.genre_rules??[],null,2);
+ f.artist_rules.value=stringifyExact(p?.metadata?.artist_rules??[],true);
+ f.genre_rules.value=stringifyExact(p?.metadata?.genre_rules??[],true);
  $('profile-rule-note').textContent='Artist IDs must be exact Tido IDs. Unknown existing rules must be retained unchanged and in relative order. No name-to-ID guessing.';
 }
 function editProfile(p,duplicate=false){
- if(unsafeNumber(p.metadata)||!Number.isSafeInteger(p.revision))throw new Error('This browser cannot safely edit numeric metadata in this profile.');
+ if(unsafeNumber(p.metadata)||!validRevision(p.revision))throw new Error('This browser cannot safely edit numeric metadata in this profile.');
  if(quarantined(p)||p.metadata.schema_version!==undefined&&p.metadata.schema_version!==1)throw new Error('This profile is read-only.');
  if(duplicate&&p.metadata.schema_version===1)throw new Error('Create a new profile explicitly; opaque rules cannot be copied into new documents.');
  editingProfile=duplicate?{key:'profile:'+crypto.randomUUID(),revision:0,metadata:p.metadata}:p;
@@ -204,10 +271,22 @@ function editProfile(p,duplicate=false){
  f.notes.value=typeof p.metadata.notes==='string'?p.metadata.notes:'';
  $('profile-form-title').textContent=duplicate?'Duplicate taste profile':'Edit taste profile';$('profile-cancel').hidden=false;f.name.focus();
 }
-async function profileWrite(change){
- const r=await api('/api/v1/profiles/sync','POST',{changes:[change]});
- if(r.results[0].status==='conflict')throw new Error('Profile changed on another device. Refresh and review before retrying.');
+async function portableWrite(resource,change,original=null){
+ const context=recoveryContext(),base=original?.metadata,local=change.metadata;
+ for(let attempt=0;attempt<3;attempt++){
+  assertRecoveryContext(context);
+  const r=await api('/api/v1/'+resource+'/sync','POST',{changes:[change]});
+  assertRecoveryContext(context);
+  const result=r.results[0];if(result.status!=='conflict')return result;
+  if(!base||change.deleted||!validRevision(result.current?.revision))throw new Error('Record changed. Refresh and review before retrying.');
+  const merge=mergePortable(base,local,result.current);
+  if(merge.blocked)throw new Error('Record deleted, quarantined or unsupported. Draft retained; no automatic restoration.');
+  if(merge.conflicts)throw new Error('Conflicting fields: '+merge.conflicts.join(', ')+'. Your unsaved edits are retained. Export drafts or review the remote record before making a new edit.');
+  change={...change,metadata:merge.metadata,base_revision:result.current.revision};
+ }
+ throw new Error('Record kept changing. Draft retained; refresh and review.');
 }
+async function profileWrite(change,original=null){return portableWrite('profiles',change,original);}
 async function setActive(key){
  if(profileSelection&&quarantined(profileSelection))throw new Error('Selection is quarantined; operator repair required.');
  await profileWrite({key:'active',kind:'selection',base_revision:profileSelection?.revision||0,deleted:false,metadata:{...(profileSelection?.metadata||{}),profile_key:key}});
@@ -226,7 +305,10 @@ async function loadProfiles(more=false){
   if(p.metadata.schema_version!==undefined&&p.metadata.schema_version!==1){entry(list,p.key,'Unsupported profile version · read-only');continue;}
   const actions=document.createElement('div');actions.className='profile-actions';
   const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){report(e);}finally{b.disabled=false;}};actions.append(b);};
-  button('Edit',()=>editProfile(p));if(p.metadata.schema_version===undefined)button('Duplicate',()=>editProfile(p,true));
+  button('Edit',()=>editProfile(p));if(p.metadata.schema_version===undefined){button('Duplicate',()=>editProfile(p,true));button('Convert to v1',async()=>{
+ const context=recoveryContext();if(!confirm('Convert this legacy profile? Existing labels and metadata are preserved. No artist IDs will be guessed.'))return;assertRecoveryContext(context);
+ const md=legacyConversion(p.metadata,true);await profileWrite({key:p.key,kind:'profile',base_revision:p.revision,deleted:false,metadata:md,convert_legacy:true});await loadProfiles();
+ });}
   if(p.key!==active&&!(profileSelection&&quarantined(profileSelection)))button('Set active',()=>setActive(p.key));
   button('Remove',async()=>{if(confirm('Remove this profile?')){await profileWrite({key:p.key,kind:'profile',base_revision:p.revision,deleted:true,metadata:{}});if(editingProfile?.key===p.key)resetProfile();await loadProfiles();}});
   const genres=Array.isArray(p.metadata.genres)?p.metadata.genres.filter(x=>typeof x==='string').join(', '):'';
@@ -246,14 +328,14 @@ $('profile-form').onsubmit=async e=>{
   metadata.genres=split(f.get('genres'));metadata.artists=split(f.get('artists'));metadata.notes=f.get('notes');
  }else{
   for(const k of ['artist_rules','genre_rules']){
-   const raw=f.get(k),original=JSON.stringify(old?.[k]??[],null,2);
-   if(!old||raw!==original){let parsed;try{parsed=JSON.parse(raw);}catch{throw new Error('Enter valid JSON arrays for profile rules.');}if(!Array.isArray(parsed))throw new Error('Rules must be JSON arrays.');metadata[k]=parsed;}
+   const raw=f.get(k),original=stringifyExact(old?.[k]??[],true);
+   if(!old||raw!==original){let parsed;try{parsed=parseExact(raw);}catch{throw new Error('Enter valid JSON arrays for profile rules.');}if(!Array.isArray(parsed))throw new Error('Rules must be JSON arrays.');metadata[k]=parsed;}
   }
   const initial=typeof old?.notes==='string'?old.notes:'';
   if(f.get('notes')!==initial)metadata.notes=f.get('notes');
  }
  if(unsafePortable(metadata))throw new Error('Reserved sensitive fields are not allowed.');
- await profileWrite({key:editingProfile?.key||'profile:'+crypto.randomUUID(),kind:'profile',base_revision:editingProfile?.revision||0,deleted:false,metadata});
+ await profileWrite({key:editingProfile?.key||'profile:'+crypto.randomUUID(),kind:'profile',base_revision:editingProfile?.revision||0,deleted:false,metadata},editingProfile?.revision?editingProfile:null);
  resetProfile();await loadProfiles();$('notice').textContent='Taste profile saved.';
  }catch(err){report(err);}finally{b.disabled=false;}
 };
@@ -320,15 +402,11 @@ function renderTracks(tracks){
  });
 }
 function editPlaylist(p,duplicate=false){
- playlistDraft={key:duplicate?'playlist:'+crypto.randomUUID():p.key,revision:duplicate?0:p.revision,metadata:structuredClone(p.metadata)};
+ playlistDraft={key:duplicate?'playlist:'+crypto.randomUUID():p.key,revision:duplicate?0:p.revision,metadata:cloneExact(p.metadata)};
  const f=$('playlist-form').elements;f.name.value=p.metadata.name+(duplicate?' (copy)':'');f.description.value=p.metadata.description||'';
  $('playlist-editor-title').textContent=duplicate?'Duplicate playlist':'Edit playlist';renderTracks(playlistDraft.metadata.tracks);f.name.focus();
 }
-async function libraryWrite(change){
- const r=await api('/api/v1/library/sync','POST',{changes:[change]});
- if(r.results[0].status==='conflict')throw new Error('Changed on another device. Reload and review before retrying.');
- return r.results[0];
-}
+async function libraryWrite(change,original=null){return portableWrite('library',change,original);}
 async function loadLibrary(){
  const session=token,request=++libraryLoad;let cursor=0,items=[];
  do{const p=await api('/api/v1/library?after='+cursor);if(!session||session!==token||request!==libraryLoad)return;items.push(...p.items);cursor=p.cursor;if(!p.has_more)break;}while(true);
@@ -346,6 +424,14 @@ async function loadLibrary(){
  // Do not overwrite an unsaved settings form on unrelated refreshes.
  if(!settingsDirty){settingsRecord=next;renderSettings();}
 }
+function legacyConversion(old,profile){
+ if(!old||old.schema_version!==undefined||unsafePortable(old))throw new Error('Legacy conversion is unavailable.');
+ const md=cloneExact(old);const additions=profile?['schema_version','artist_rules','genre_rules','legacy_artist_labels','legacy_genre_labels']:['schema_version','provider_preference','quality_intent'];
+ if(additions.some(k=>Object.hasOwn(old,k)))throw new Error('Legacy fields overlap v1 fields; explicit manual repair is required.');
+ md.schema_version=1;
+ if(profile){md.artist_rules=[];md.genre_rules=[];for(const [source,target] of [['artists','legacy_artist_labels'],['genres','legacy_genre_labels']])if(Array.isArray(old[source])&&old[source].every(x=>typeof x==='string'))md[target]=cloneExact(old[source]);}
+ return md;
+}
 let settingsDirty=false;const settingsChanged=new Set();
 const providers=['automatic','tido'],qualities=['automatic','data_saver','standard','lossless_preferred','hires_preferred','immersive_preferred'];
 function options(select,values,current){
@@ -355,10 +441,11 @@ function options(select,values,current){
 }
 function renderSettings(){
  const f=$('settings-form').elements,md=settingsRecord?.metadata;
- const blocked=!!settingsRecord&&(quarantined(settingsRecord)||unsafeNumber(md)||!Number.isSafeInteger(settingsRecord.revision)||(md.schema_version!==undefined&&md.schema_version!==1));
+ const blocked=!!settingsRecord&&(quarantined(settingsRecord)||unsafeNumber(md)||!validRevision(settingsRecord.revision)||(md.schema_version!==undefined&&md.schema_version!==1));
  const legacy=!!settingsRecord&&!blocked&&md.schema_version===undefined;
  $('settings-quarantine').replaceChildren();
  if(settingsRecord&&quarantined(settingsRecord))quarantineEntry($('settings-quarantine'),settingsRecord,'library',loadLibrary);
+ $('settings-convert').hidden=!legacy;
  $('settings-mode').textContent=blocked?'Read-only preferences.':legacy?'Legacy preferences; conversion requires a separate explicit workflow.':'Portable intent only; actual playback quality depends on client capabilities.';
  f.provider.disabled=f.quality.disabled=blocked;$('settings-form').querySelector('[type=submit]').disabled=blocked;
  options(f.provider,legacy?['','eclipsemusic','tido']:['',...providers],blocked?undefined:md?.[legacy?'provider':'provider_preference']);
@@ -374,7 +461,13 @@ $('playlist-add-favourite').onclick=async()=>{
 $('playlist-pick').onclick=()=>{const f=$('playlist-favourite-select').selectedOptions[0]?.track;if(!f)return;const tracks=captureTracks();if(tracks.length>=10000)return report(new Error('Maximum 10000 tracks per playlist.'));tracks.push({...f.metadata,id:crypto.randomUUID(),favourite_key:f.key});renderTracks(tracks);$('playlist-picker').hidden=true;};
 $('playlist-cancel').onclick=resetPlaylist;
 $('playlist-form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;try{const f=new FormData(e.target),name=f.get('name').trim();const tracks=captureTracks();if(!name||tracks.some(t=>!t.title))throw new Error('Enter a playlist name and all track titles.');const metadata={...playlistDraft.metadata,name,description:f.get('description'),tracks};await libraryWrite({key:playlistDraft.key,kind:'playlist',base_revision:playlistDraft.revision,deleted:false,metadata});resetPlaylist();await loadLibrary();$('notice').textContent='Playlist saved.';}catch(e){report(e);}finally{b.disabled=false;}};
-$('settings-form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;try{const f=new FormData(e.target);if(settingsRecord&&quarantined(settingsRecord))throw new Error('Preferences are quarantined.');const md=settingsRecord?.metadata;if(md&&md.schema_version!==undefined&&md.schema_version!==1)throw new Error('Unsupported preferences version.');const legacy=md&&md.schema_version===undefined;const metadata={...(md||{schema_version:1})};for(const name of settingsChanged){const v=f.get(name);if(v==='__unsupported__')continue;const k=legacy?name:name==='provider'?'provider_preference':'quality_intent';if(v==='')delete metadata[k];else metadata[k]=v;}if(unsafePortable(metadata))throw new Error('Reserved sensitive fields are not allowed.');await libraryWrite({key:'settings',kind:'preferences',base_revision:settingsRecord?.revision||0,deleted:false,metadata});settingsDirty=false;settingsChanged.clear();await loadLibrary();$('notice').textContent='Preferences saved.';}catch(e){report(e);}finally{b.disabled=false;}};
+$('settings-form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;try{const f=new FormData(e.target);if(settingsRecord&&quarantined(settingsRecord))throw new Error('Preferences are quarantined.');const md=settingsRecord?.metadata;if(md&&md.schema_version!==undefined&&md.schema_version!==1)throw new Error('Unsupported preferences version.');const legacy=md&&md.schema_version===undefined;const metadata={...(md||{schema_version:1})};for(const name of settingsChanged){const v=f.get(name);if(v==='__unsupported__')continue;const k=legacy?name:name==='provider'?'provider_preference':'quality_intent';if(v==='')delete metadata[k];else metadata[k]=v;}if(unsafePortable(metadata))throw new Error('Reserved sensitive fields are not allowed.');await libraryWrite({key:'settings',kind:'preferences',base_revision:settingsRecord?.revision||0,deleted:false,metadata},settingsRecord);settingsDirty=false;settingsChanged.clear();await loadLibrary();$('notice').textContent='Preferences saved.';}catch(e){report(e);}finally{b.disabled=false;}};
+$('settings-convert').onclick=async()=>{
+ try{if(settingsDirty)throw new Error('Save or discard unsaved edits before conversion.');const r=settingsRecord,context=recoveryContext();
+ if(!r||!confirm('Convert legacy preferences? Existing values are preserved but not mapped automatically. Select new portable intents afterward.'))return;
+ assertRecoveryContext(context);await libraryWrite({key:'settings',kind:'preferences',base_revision:r.revision,deleted:false,metadata:legacyConversion(r.metadata,false),convert_legacy:true});await loadLibrary();
+ }catch(e){report(e);}
+};
 $('settings-refresh').onclick=()=>{if(settingsDirty&&!confirm('Discard unsaved preferences?'))return;settingsDirty=false;loadLibrary().catch(report);};
 $('library-refresh').onclick=()=>loadLibrary().catch(report);
 resetPlaylist();resetProfile();
@@ -573,16 +666,16 @@ $('song-enrich').onclick=async()=>{
    if(kind==='favourite'){
     if(quarantined(p))continue;
     const metadata=enrich(p.metadata,p.key);
-    if(JSON.stringify(metadata)!==JSON.stringify(p.metadata)){
-     if(new TextEncoder().encode(JSON.stringify(metadata)).length>8192){partial++;continue;}
+    if(!equalExact(metadata,p.metadata)){
+     if(new TextEncoder().encode(stringifyExact(metadata)).length>8192){partial++;continue;}
      pending.push({key:p.key,kind:'track',base_revision:p.revision,deleted:false,metadata});
     }
    }else{
     if(quarantined(p))continue;
-    let count=0;const tracks=p.metadata.tracks.map(t=>{const n=enrich(t,'');if(JSON.stringify(t)!==JSON.stringify(n))count++;return n;});
+    let count=0;const tracks=p.metadata.tracks.map(t=>{const n=enrich(t,'');if(!equalExact(t,n))count++;return n;});
     if(count){
      const metadata={...p.metadata,tracks};
-     if(new TextEncoder().encode(JSON.stringify(metadata)).length>8*1024*1024){partial+=count;continue;}
+     if(new TextEncoder().encode(stringifyExact(metadata)).length>8*1024*1024){partial+=count;continue;}
      const res=await api('/api/v1/library/sync','POST',{changes:[{key:p.key,kind:'playlist',base_revision:p.revision,deleted:false,metadata}]});
      if(!current())return;
      if(res.results[0].status==='applied')entries+=count;else if(res.results[0].status==='conflict')conflicts++;

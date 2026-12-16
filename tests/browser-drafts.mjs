@@ -72,3 +72,14 @@ console.log('Browser draft isolation, reset freeze and 401 preservation passed')
  bindAlice();let waitBlob=new Promise(r=>{startedBlob=r;});action=vm.runInContext('exportPersonal()',ctx);await waitBlob;releaseBlob(new Blob(['{}']));await action;assert.equal(downloaded.length,2);
  bindAlice();waitBlob=new Promise(r=>{startedBlob=r;});action=vm.runInContext('exportPersonal()',ctx);const staleExport=assert.rejects(action,/Account changed/);await waitBlob;switchBob();releaseBlob(new Blob(['{}']));await staleExport;assert.equal(downloaded.length,2);
  console.log('Sensitive draft archive block and personal export body-race fencing verified');
+
+ // Exact transport and structural merge: no Number conversion of opaque decimal or int64 tokens.
+ const exactSource=source.slice(source.indexOf('const decimalTokens='),source.indexOf('const $='));
+ const exactCtx=vm.createContext({});vm.runInContext(exactSource+'\nfunction quarantined(r){return r.quarantined===true||r.metadata===null;}',exactCtx);
+ assert.equal(vm.runInContext('stringifyExact(parseExact(\'{"n":9223372036854775807,"x":1.00000000000000000001}\'))',exactCtx),'{"n":9223372036854775807,"x":1.00000000000000000001}');
+ assert.equal(vm.runInContext('equalExact(parseExact("1.00"),parseExact("1e0"))',exactCtx),true);
+ assert.equal(vm.runInContext('equalExact(parseExact("9007199254740992"),parseExact("9007199254740993"))',exactCtx),false);
+ assert.equal(vm.runInContext('stringifyExact(mergePortable(parseExact(\'{"schema_version":1,"quality_intent":"standard","x":1.00000000000000000001}\'),parseExact(\'{"schema_version":1,"quality_intent":"lossless_preferred","x":1.00000000000000000001}\'),{metadata:parseExact(\'{"schema_version":1,"quality_intent":"standard","x":9223372036854775807}\')}))',exactCtx),'{"metadata":{"schema_version":1,"quality_intent":"lossless_preferred","x":9223372036854775807}}');
+ assert.equal(vm.runInContext('mergePortable({schema_version:1,x:1},{schema_version:1,x:2},{metadata:{schema_version:1,x:3}}).conflicts[0]',exactCtx),'x');
+ assert.throws(()=>vm.runInContext('parseExact(\'{"x":1,"x":2}\')',exactCtx));
+ console.log('Exact browser JSON and portable merge checks passed');

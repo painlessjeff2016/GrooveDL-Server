@@ -208,3 +208,32 @@ fn accept(old:Option<&Value>,next:&Value,profile:bool)->bool{
  Some(previous)=>if profile{update_profile(previous,next)}else{update_preferences(previous,next)}
  }
 }
+
+pub fn convert_legacy(old:&Value,next:&Value,profile:bool)->bool{
+ let Some(o)=old.as_object()else{return false};
+ let reserved:&[&str]=if profile{&["schema_version","artist_rules","genre_rules","legacy_artist_labels","legacy_genre_labels"]}else{&["schema_version","provider_preference","quality_intent"]};
+ if sensitive(old)||sensitive(next)||reserved.iter().any(|k|o.contains_key(*k)){return false}
+ let mut expected=old.clone();expected["schema_version"]=json!(1);
+ if profile{
+  if !nonblank(&old["name"],256){return false}
+  if old.get("notes").is_some_and(|v|!string(v,4000)){return false}
+  expected["artist_rules"]=json!([]);expected["genre_rules"]=json!([]);
+  for (source,target,max) in [("artists","legacy_artist_labels",512),("genres","legacy_genre_labels",128)]{
+   if let Some(v)=old.get(source){
+    if v.as_array().is_some_and(|a|a.iter().all(Value::is_string)){
+     if !labels(v,max){return false}
+     expected[target]=v.clone();
+    }
+   }
+  }
+ }
+ equal(&expected,next)&&next.to_string().len()<=if profile{32768}else{8*1024*1024}
+}
+#[cfg(test)]
+#[test]
+fn explicit_legacy_conversion_preserves_data(){
+ let old=json!({"name":"Legacy","artists":["Example"],"genres":["grunge"],"future":{"n":1}});
+ let mut new=old.clone();new["schema_version"]=json!(1);new["artist_rules"]=json!([]);new["genre_rules"]=json!([]);new["legacy_artist_labels"]=json!(["Example"]);new["legacy_genre_labels"]=json!(["grunge"]);
+ assert!(convert_legacy(&old,&new,true));assert!(!accept_profile(Some(&old),&new));new["future"]=json!(null);assert!(!convert_legacy(&old,&new,true));
+ let old=json!({"quality":"atmos","provider":"tido"});let mut new=old.clone();new["schema_version"]=json!(1);assert!(convert_legacy(&old,&new,false));new["quality_intent"]=json!("immersive_preferred");assert!(!convert_legacy(&old,&new,false));
+}

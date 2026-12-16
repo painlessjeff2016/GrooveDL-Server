@@ -9,7 +9,7 @@ fn internal<E>(_:E)->StatusCode{StatusCode::INTERNAL_SERVER_ERROR}
 #[derive(Deserialize)]
 struct Pull { #[serde(default)] after:i64 }
 #[derive(Deserialize)]
-struct Mutation { key:String, kind:String, base_revision:i64, deleted:bool, metadata:Value }
+struct Mutation { key:String, kind:String, base_revision:i64, deleted:bool, metadata:Value, #[serde(default)] convert_legacy:bool }
 #[derive(Deserialize)]
 struct Push { changes:Vec<Mutation> }
 #[derive(FromRow)]
@@ -24,6 +24,7 @@ impl Record {
     }
 }
 fn validate(m:&Mutation)->Result<(),StatusCode>{
+    if m.convert_legacy&&(m.kind!="profile"||m.deleted||m.base_revision<=0){return Err(StatusCode::BAD_REQUEST);}
     if crate::taste::sensitive(&m.metadata){return Err(StatusCode::BAD_REQUEST);}
     if m.key.is_empty() || m.key.len()>256 || !m.key.bytes().all(|b|b.is_ascii_alphanumeric()||b":._-".contains(&b))
       || !matches!(m.kind.as_str(),"profile"|"selection") || m.base_revision<0 || !m.metadata.is_object() || m.metadata.to_string().len()>32768 {
@@ -82,7 +83,9 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|serde_json::from_str(&r.metadata)).transpose().map_err(internal)?;
         if old.as_ref().is_some_and(crate::taste::sensitive){return Err(StatusCode::BAD_REQUEST);}
         if m.kind=="profile" && !m.deleted {
-            if !crate::taste::accept_profile(old.as_ref(),&metadata){return Err(StatusCode::BAD_REQUEST);}
+            if m.convert_legacy {
+                if !old.as_ref().is_some_and(|v|crate::taste::convert_legacy(v,&metadata,true)){return Err(StatusCode::BAD_REQUEST);}
+            }else if !crate::taste::accept_profile(old.as_ref(),&metadata){return Err(StatusCode::BAD_REQUEST);}
         }
         if m.kind=="selection" {
             if let Some(target)=metadata["profile_key"].as_str(){
