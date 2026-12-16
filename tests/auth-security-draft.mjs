@@ -1,8 +1,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import Ajv from 'ajv/dist/2020.js';
+import {parse as parseLossless,isLosslessNumber} from 'lossless-json';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-const schema=read('docs/auth-security-v2.schema.json'),f=read('tests/fixtures/auth-security-v2.json');
+const schemaRaw=fs.readFileSync('docs/auth-security-v2.schema.json','utf8');
+const schema=JSON.parse(schemaRaw),f=read('tests/fixtures/auth-security-v2.json');
+const exactSchema=parseLossless(schemaRaw);
+const numericSchemas=[exactSchema.$defs.Device.properties.expires_at.anyOf[0],exactSchema.$defs.RevokeOthers.properties.revoked,exactSchema.$defs.Removed.properties.removed];
+for(const field of numericSchemas){assert.equal(field.maximum.value,'9223372036854775807');assert.equal(field.minimum.value,'0');}
+
 const ajv=new Ajv({strict:false,allErrors:true});ajv.addFormat('int64',true);ajv.addSchema(schema);
 const valid=(name,v)=>ajv.getSchema(schema.$id+'#/$defs/'+name)(v);
 const token='a'.repeat(64),browser='b'.repeat(64);
@@ -27,7 +33,7 @@ const nonblank=s=>!/^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u
 function request(c){
  const h=c.headers||[];
  if(all(h,'authorization').length||all(h,'cookie').some(v=>v.split(';').some(x=>/^groovedl_session(?:\s*=|$)/.test(x.trim()))))return 401;
- if((c.content_type||'application/json').split(';')[0].trim().toLowerCase()!=='application/json')return 415;
+ if(typeof c.content_type!=='string'||c.content_type.split(';')[0].trim().toLowerCase()!=='application/json')return 415;
  if((c.repeat||bytes(c.raw))>2097152)return 413;
  let v;try{v=JSON.parse(c.raw);if(duplicateTop(c.raw))return 422;}catch{return 422;}
  const keys=c.endpoint==='register'?['username','password','device','invitation']:['username','password','device'];
@@ -41,8 +47,27 @@ function request(c){
 for(const c of f.requests)assert.equal(request(c),c.status,c.name);
 for(const e of f.endpoints){
  const cases=f.responses.filter(c=>c.path===e.path&&c.method===e.method);assert.deepEqual(cases.map(c=>c.status).sort(),[200,...e.errors].sort());
- for(const c of cases){assert(valid(c.status===200?e.success:'Error'+c.status,c.body),e.path+' '+c.status);assert.equal(c.headers['Cache-Control'],'no-store');assert.equal(c.headers['Content-Type'],'application/json');if(c.status===429)assert.equal(c.headers['Retry-After'],'300');else assert(!Object.hasOwn(c.headers,'Retry-After'));}
+ for(const c of cases){assert(validResponseRaw(c.status===200?e.success:'Error'+c.status,JSON.stringify(c.body)),e.path+' '+c.status);assert.equal(c.headers['Cache-Control'],'no-store');assert.equal(c.headers['Content-Type'],'application/json');if(c.status===429)assert.equal(c.headers['Retry-After'],'300');else assert(!Object.hasOwn(c.headers,'Retry-After'));}
 }
+
+function exactInt64(v,nullable=false){
+ if(v===null)return nullable;
+ return isLosslessNumber(v)&&/^(0|[1-9][0-9]*)$/.test(v.value)&&BigInt(v.value)<=9223372036854775807n;
+}
+function validResponseRaw(name,raw){
+ try{
+  const exact=parseLossless(raw),ordinary=JSON.parse(raw);
+  if(!valid(name,ordinary))return false;
+  if(name==='Device')return exactInt64(exact.expires_at,true);
+  if(name==='Devices')return exact.every(d=>exactInt64(d.expires_at,true));
+  if(name==='RevokeOthers')return exactInt64(exact.revoked);
+  if(name==='Removed')return exactInt64(exact.removed);
+  return true;
+ }catch{return false;}
+}
+for(const c of f.int64_responses)assert.equal(validResponseRaw(c.schema,c.raw),c.valid,c.schema+' '+c.raw);
+console.log('Lossless response boundaries: '+f.int64_responses.length+' cases passed');
+
 function origin(s){
  if(typeof s!=='string'||s.trim()!==s||/[\u0000-\u0020\u007f\\?#]/.test(s))return null;
  const m=/^https:\/\/([^/]+)\/?$/i.exec(s);if(!m||m[1].includes('@')||m[1].includes('%'))return null;
@@ -58,7 +83,7 @@ function delay(raw){
  const n=BigInt(raw);return n>max?max:n<300n?300n:n;
 }
 for(const c of f.retry)assert.equal(delay(c.input).toString(),c.seconds);
-console.log('Auth proposal 2: '+f.endpoints.length+' endpoint matrices, '+f.requests.length+' raw requests, '+f.header_cases.length+' credential cases, '+f.responses.length+' schema responses, '+f.origins.length+' origins, '+f.retry.length+' retry cases passed');
+console.log('Auth proposal 2.1: '+f.endpoints.length+' endpoint matrices, '+f.requests.length+' raw requests, '+f.header_cases.length+' credential cases, '+f.responses.length+' schema responses, '+f.origins.length+' origins, '+f.retry.length+' retry cases passed');
 
 // Reference client transition model: no credentials in fixtures or durable logout queues.
 // Storage is an abstract atomic credential/disabled-marker transaction, not an Android implementation.
@@ -69,15 +94,16 @@ class Session{
  bind(c,issued,me,actualDeployment,stored=true){
   if(!this.current(c))return false;
   if(actualDeployment!==c.deployment||issued.user_id!==me.id||issued.device_id!==me.device_id){this.pending=null;return false;}
-  if(!stored){this.pending=null;this.storageBlocked=true;return false;}
+  if(!stored){this.epoch++;this.pending=null;this.active=null;this.storageBlocked=true;return false;}
   const next={origin:c.origin,deployment:c.deployment,user:me.id,device:me.device_id,epoch:c.epoch};
   this.durable={active:next};this.active=next;this.pending=null;this.frozen=false;
   if(c.old&&c.old.origin===next.origin&&c.old.deployment===next.deployment&&c.old.user===next.user&&c.old.device!==next.device)this.revoke.push({using:next.device,target:c.old.device});
   return true;
  }
- logout(stored=true){const old=this.active;this.epoch++;this.frozen=true;this.pending=null;this.active=null;if(!stored){this.storageBlocked=true;return {old,complete:false};}this.durable={disabled:true};return {old,complete:true};}
- unauthorized(c,stored=true){if(c!==this.active||c.epoch!==this.epoch)return false;return this.logout(stored).complete;}
- restart(){this.active=null;this.pending=null;this.frozen=true;return this.durable?.disabled===true?'signed_out':'verification_required';}
+ logout(stored=true){const old=this.active;this.epoch++;this.frozen=true;this.pending=null;this.active=null;if(!stored){this.storageBlocked=true;return {old,complete:false};}this.durable={disabled:true};this.storageBlocked=false;return {old,complete:true};}
+ recoverStorage(stored=true){if(!this.storageBlocked)return false;return this.logout(stored).complete;}
+ unauthorized(c,stored=true){if(!c||c!==this.active||c.epoch!==this.epoch)return false;return this.logout(stored).complete;}
+ restart(){this.epoch++;this.active=null;this.pending=null;this.frozen=true;return this.durable?.disabled===true?'signed_out':'verification_required';}
 }
 const issuance=(user,device)=>({user_id:user,device_id:device}),me=(user,device)=>({id:user,device_id:device});
 const s=new Session(),O='https://example.com',D='dataset-A';
@@ -91,3 +117,25 @@ a=s.begin(O,D);assert(s.bind(a,issuance('A','1'),me('A','1'),D));a=s.begin(O,D);
 const t=new Session();a=t.begin(O,D);assert(t.bind(a,issuance('A','1'),me('A','1'),D));assert(!t.logout(false).complete);assert(t.frozen);assert(t.storageBlocked);assert.equal(t.restart(),'verification_required');assert.equal(t.active,null);
 const u=new Session();a=u.begin(O,D);assert(u.bind(a,issuance('A','1'),me('A','1'),D));a=u.begin(O,'dataset-B');assert(u.bind(a,issuance('A','2'),me('A','2'),'dataset-B'));assert.equal(u.revoke.length,0);assert.equal(u.installation,'installation-A');
 console.log('Reference auth attempt, identity, storage, stale 401, logout and deployment fences passed');
+
+ // Successful local disable releases the block, not the session. No remote
+ // request or usable credential is retained by the recovery operation.
+ for(const model of [s,t]){
+  assert(model.storageBlocked);const before=model.epoch,revocations=model.revoke.length;
+  assert(!model.recoverStorage(false));assert(model.storageBlocked);assert(model.frozen);
+  assert.throws(()=>model.begin(O,D),/storage blocked/);
+  assert(model.recoverStorage(true));assert(!model.storageBlocked);assert(model.frozen);
+  assert.equal(model.active,null);assert.equal(model.pending,null);assert(model.epoch>before);
+  assert.deepEqual(model.durable,{disabled:true});assert.equal(model.revoke.length,revocations);
+  assert.equal(model.restart(),'signed_out');assert(!model.storageBlocked);assert(model.frozen);
+  const fresh=model.begin(O,D);assert(model.bind(fresh,issuance('B','fresh'),me('B','fresh'),D));
+  assert(!model.frozen);assert.equal(model.active.device,'fresh');
+ }
+ const v=new Session();const first=v.begin(O,D);assert(v.bind(first,issuance('A','old'),me('A','old'),D));
+ const stale=v.active,failed=v.begin(O,D);assert(!v.bind(failed,issuance('A','failed'),me('A','failed'),D,false));
+ assert(v.recoverStorage());assert(!v.bind(failed,issuance('A','failed'),me('A','failed'),D));
+ assert(!v.unauthorized(stale));assert(v.frozen);assert.equal(v.active,null);
+ const fresh=v.begin(O,D);assert(v.bind(fresh,issuance('B','new'),me('B','new'),D));
+ assert(!v.unauthorized(stale));assert(!v.recoverStorage());assert.equal(v.active.device,'new');
+ assert.equal(v.revoke.length,0);
+ console.log('Failed activation/logout, durable-disable recovery, restart and stale completion checks passed');

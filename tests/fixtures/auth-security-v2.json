@@ -107,115 +107,134 @@
       "name": "login valid",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
-      "status": 200
+      "status": 200,
+      "content_type": "application/json"
     },
     {
       "name": "register valid",
       "endpoint": "register",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
-      "status": 200
+      "status": 200,
+      "content_type": "application/json"
     },
     {
       "name": "register missing invite",
       "endpoint": "register",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "register null invite",
       "endpoint": "register",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":null}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "register wrong type",
       "endpoint": "register",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":1}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "register unavailable",
       "endpoint": "register",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"unavailable\"}",
-      "status": 403
+      "status": 403,
+      "content_type": "application/json"
     },
     {
       "name": "unknown field",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"extra\":1}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "login invite not allowed",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "duplicate same",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"username\":\"Example\"}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "duplicate escaped",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"user\\u006eame\":\"Example\"}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "password null",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":null,\"device\":\"Phone\"}",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "wrong root",
       "endpoint": "login",
       "raw": "[]",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "malformed",
       "endpoint": "login",
       "raw": "{",
-      "status": 422
+      "status": 422,
+      "content_type": "application/json"
     },
     {
       "name": "short username",
       "endpoint": "login",
       "raw": "{\"username\":\"ab\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
-      "status": 400
+      "status": 400,
+      "content_type": "application/json"
     },
     {
       "name": "username unicode",
       "endpoint": "login",
       "raw": "{\"username\":\"Éxample\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
-      "status": 400
+      "status": 400,
+      "content_type": "application/json"
     },
     {
       "name": "password whitespace unchanged",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"            \",\"device\":\"Phone\"}",
-      "status": 200
+      "status": 200,
+      "content_type": "application/json"
     },
     {
       "name": "password utf8 overflow",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"device\":\"Phone\"}",
-      "status": 400
+      "status": 400,
+      "content_type": "application/json"
     },
     {
       "name": "device whitespace",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\" \"}",
-      "status": 400
+      "status": 400,
+      "content_type": "application/json"
     },
     {
       "name": "device bytes",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}",
-      "status": 400
+      "status": 400,
+      "content_type": "application/json"
     },
     {
       "name": "wrong media before oversized",
@@ -230,7 +249,8 @@
       "endpoint": "login",
       "raw": "",
       "repeat": 2097153,
-      "status": 413
+      "status": 413,
+      "content_type": "application/json"
     },
     {
       "name": "credential present before content type",
@@ -250,21 +270,103 @@
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"\"}",
       "throttled": true,
-      "status": 400
+      "status": 400,
+      "content_type": "application/json"
     },
     {
       "name": "quota before identity",
       "endpoint": "login",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
       "throttled": true,
-      "status": 429
+      "status": 429,
+      "content_type": "application/json"
     },
     {
       "name": "registration collision",
       "endpoint": "register",
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
       "collision": true,
-      "status": 409
+      "status": 409,
+      "content_type": "application/json"
+    },
+    {
+      "name": "missing content type",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "status": 415
+    },
+    {
+      "name": "empty content type",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "content_type": "",
+      "status": 415
+    },
+    {
+      "name": "null content type",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "content_type": null,
+      "status": 415
+    },
+    {
+      "name": "missing content type register",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
+      "status": 415
+    },
+    {
+      "name": "missing content type before size",
+      "endpoint": "login",
+      "raw": "",
+      "repeat": 2097153,
+      "status": 415
+    },
+    {
+      "name": "missing content type before syntax",
+      "endpoint": "login",
+      "raw": "{",
+      "status": 415
+    },
+    {
+      "name": "empty content type before size",
+      "endpoint": "register",
+      "raw": "",
+      "repeat": 2097153,
+      "content_type": "",
+      "status": 415
+    },
+    {
+      "name": "bearer before missing type",
+      "endpoint": "login",
+      "raw": "{",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "status": 401
+    },
+    {
+      "name": "cookie before empty type",
+      "endpoint": "register",
+      "raw": "{",
+      "content_type": "",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+      ],
+      "status": 401
+    },
+    {
+      "name": "explicit JSON parameters",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "content_type": "Application/JSON; charset=utf-8",
+      "status": 200
     }
   ],
   "header_cases": [
@@ -1372,5 +1474,487 @@
     "Removed": {
       "removed": 1
     }
-  }
+  },
+  "int64_responses": [
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":0}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9007199254740991}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9007199254740992}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9007199254740993}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775806}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775807}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775808}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854776000}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1000000000000000000000000000000}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":-1}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":-0}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1.0}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1e0}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1E+1}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":0.0}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":\"1\"}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":true}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":false}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":{}}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":[]}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":null}",
+      "valid": true
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":01}",
+      "valid": false
+    },
+    {
+      "schema": "Device",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":+1}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":0}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":1}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9007199254740991}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9007199254740992}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9007199254740993}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9223372036854775806}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9223372036854775807}",
+      "valid": true
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9223372036854775808}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":9223372036854776000}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":1000000000000000000000000000000}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":-1}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":-0}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":1.0}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":1e0}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":1E+1}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":0.0}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":\"1\"}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":true}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":false}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":{}}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":[]}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":null}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":01}",
+      "valid": false
+    },
+    {
+      "schema": "RevokeOthers",
+      "raw": "{\"revoked\":+1}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":0}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":1}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9007199254740991}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9007199254740992}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9007199254740993}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9223372036854775806}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9223372036854775807}",
+      "valid": true
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9223372036854775808}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":9223372036854776000}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":1000000000000000000000000000000}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":-1}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":-0}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":1.0}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":1e0}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":1E+1}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":0.0}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":\"1\"}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":true}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":false}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":{}}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":[]}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":null}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":01}",
+      "valid": false
+    },
+    {
+      "schema": "Removed",
+      "raw": "{\"removed\":+1}",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":0}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9007199254740991}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9007199254740992}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9007199254740993}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775806}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775807}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775808}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854776000}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1000000000000000000000000000000}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":-1}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":-0}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1.0}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1e0}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":1E+1}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":0.0}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":\"1\"}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":true}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":false}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":{}}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":[]}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":null}]",
+      "valid": true
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":01}]",
+      "valid": false
+    },
+    {
+      "schema": "Devices",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":+1}]",
+      "valid": false
+    }
+  ]
 }
