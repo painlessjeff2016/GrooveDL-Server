@@ -1,4 +1,5 @@
 mod dataset;
+mod taste;
 mod history;
 mod media_identity;
 mod sync_response;
