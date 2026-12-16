@@ -1,0 +1,1376 @@
+{
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "auth": "none",
+      "body": "Login",
+      "success": "Issuance",
+      "errors": [
+        400,
+        401,
+        413,
+        415,
+        422,
+        429,
+        500
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "auth": "none",
+      "body": "Register",
+      "success": "Issuance",
+      "errors": [
+        400,
+        401,
+        403,
+        409,
+        413,
+        415,
+        422,
+        429,
+        500
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "auth": "either",
+      "body": null,
+      "success": "Me",
+      "errors": [
+        401,
+        500
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/devices",
+      "auth": "either",
+      "body": null,
+      "success": "Devices",
+      "errors": [
+        401,
+        500
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/{id}",
+      "auth": "either",
+      "body": null,
+      "success": "Revoked",
+      "errors": [
+        401,
+        404,
+        500
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/devices/revoke-others",
+      "auth": "either",
+      "body": null,
+      "success": "RevokeOthers",
+      "errors": [
+        401,
+        500
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/inactive",
+      "auth": "either",
+      "body": null,
+      "success": "Removed",
+      "errors": [
+        401,
+        500
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/logout",
+      "auth": "either",
+      "body": null,
+      "success": "Revoked",
+      "errors": [
+        401,
+        500
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "name": "login valid",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "status": 200
+    },
+    {
+      "name": "register valid",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
+      "status": 200
+    },
+    {
+      "name": "register missing invite",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "status": 422
+    },
+    {
+      "name": "register null invite",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":null}",
+      "status": 422
+    },
+    {
+      "name": "register wrong type",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":1}",
+      "status": 422
+    },
+    {
+      "name": "register unavailable",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"unavailable\"}",
+      "status": 403
+    },
+    {
+      "name": "unknown field",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"extra\":1}",
+      "status": 422
+    },
+    {
+      "name": "login invite not allowed",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
+      "status": 422
+    },
+    {
+      "name": "duplicate same",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"username\":\"Example\"}",
+      "status": 422
+    },
+    {
+      "name": "duplicate escaped",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"user\\u006eame\":\"Example\"}",
+      "status": 422
+    },
+    {
+      "name": "password null",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":null,\"device\":\"Phone\"}",
+      "status": 422
+    },
+    {
+      "name": "wrong root",
+      "endpoint": "login",
+      "raw": "[]",
+      "status": 422
+    },
+    {
+      "name": "malformed",
+      "endpoint": "login",
+      "raw": "{",
+      "status": 422
+    },
+    {
+      "name": "short username",
+      "endpoint": "login",
+      "raw": "{\"username\":\"ab\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "status": 400
+    },
+    {
+      "name": "username unicode",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Éxample\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "status": 400
+    },
+    {
+      "name": "password whitespace unchanged",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"            \",\"device\":\"Phone\"}",
+      "status": 200
+    },
+    {
+      "name": "password utf8 overflow",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"device\":\"Phone\"}",
+      "status": 400
+    },
+    {
+      "name": "device whitespace",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\" \"}",
+      "status": 400
+    },
+    {
+      "name": "device bytes",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}",
+      "status": 400
+    },
+    {
+      "name": "wrong media before oversized",
+      "endpoint": "login",
+      "raw": "",
+      "repeat": 2097153,
+      "content_type": "text/plain",
+      "status": 415
+    },
+    {
+      "name": "oversized before syntax",
+      "endpoint": "login",
+      "raw": "",
+      "repeat": 2097153,
+      "status": 413
+    },
+    {
+      "name": "credential present before content type",
+      "endpoint": "login",
+      "raw": "{",
+      "content_type": "text/plain",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "status": 401
+    },
+    {
+      "name": "quota after semantic",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"\"}",
+      "throttled": true,
+      "status": 400
+    },
+    {
+      "name": "quota before identity",
+      "endpoint": "login",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
+      "throttled": true,
+      "status": 429
+    },
+    {
+      "name": "registration collision",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
+      "collision": true,
+      "status": 409
+    }
+  ],
+  "header_cases": [
+    {
+      "name": "app",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "kind": "app",
+      "status": 200
+    },
+    {
+      "name": "browser",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "same-origin"
+        ]
+      ],
+      "kind": "browser",
+      "status": 200
+    },
+    {
+      "name": "browser absent fetch metadata",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": "browser",
+      "status": 200
+    },
+    {
+      "name": "unrelated cookie",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "Cookie",
+          "theme=dark"
+        ]
+      ],
+      "kind": "app",
+      "status": 200
+    },
+    {
+      "name": "split unrelated cookies",
+      "headers": [
+        [
+          "Cookie",
+          "theme=dark"
+        ],
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": "browser",
+      "status": 200
+    },
+    {
+      "name": "no credentials",
+      "headers": [],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "duplicate auth",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "combined auth",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "lowercase scheme",
+      "headers": [
+        [
+          "Authorization",
+          "bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "kind": "app",
+      "status": 200
+    },
+    {
+      "name": "bad scheme",
+      "headers": [
+        [
+          "Authorization",
+          "Basic aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "short bearer",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer x"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "extra space",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "duplicate cookie same",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "duplicate cookie across fields",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "mixed valid",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "mixed invalid bearer",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ],
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "mixed invalid cookie",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "Cookie",
+          "groovedl_session=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "empty session cookie",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "Cookie",
+          "groovedl_session="
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "missing CSRF",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "duplicate CSRF",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "cross site",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "cross-site"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "duplicate fetch site",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "same-origin"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "same-origin"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "wrong type bearer",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "wrong type cookie",
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "revoked bearer",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    },
+    {
+      "name": "expired bearer",
+      "headers": [
+        [
+          "Authorization",
+          "Bearer eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        ]
+      ],
+      "kind": null,
+      "status": 401
+    }
+  ],
+  "responses": [
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_id": "00000000-0000-4000-8000-000000000002",
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "session_kind": "app",
+        "expires_at": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 400,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "invalid_request",
+          "message": "Invalid request."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 413,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "body_too_large",
+          "message": "Request body too large."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 415,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unsupported_media_type",
+          "message": "Unsupported media type."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 422,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "invalid_json",
+          "message": "Invalid JSON fields."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 429,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json",
+        "Retry-After": "300"
+      },
+      "body": {
+        "error": {
+          "code": "rate_limited",
+          "message": "Too many requests."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/login",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_id": "00000000-0000-4000-8000-000000000002",
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "session_kind": "app",
+        "expires_at": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 400,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "invalid_request",
+          "message": "Invalid request."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 403,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Access denied."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 409,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "conflict",
+          "message": "Request conflict."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 413,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "body_too_large",
+          "message": "Request body too large."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 415,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unsupported_media_type",
+          "message": "Unsupported media type."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 422,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "invalid_json",
+          "message": "Invalid JSON fields."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 429,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json",
+        "Retry-After": "300"
+      },
+      "body": {
+        "error": {
+          "code": "rate_limited",
+          "message": "Too many requests."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/register",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "username": "Example",
+        "role": "user",
+        "device_id": "00000000-0000-4000-8000-000000000002"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/devices",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Phone",
+          "created_at": "2026-12-16 00:00:00",
+          "revoked_at": null,
+          "session_kind": "app",
+          "last_seen_at": null,
+          "expires_at": null,
+          "expired": false
+        },
+        {
+          "id": "browser",
+          "name": "Web dashboard",
+          "created_at": "2026-12-16 00:00:00",
+          "revoked_at": null,
+          "session_kind": "browser",
+          "last_seen_at": "2026-12-16 00:00:01",
+          "expires_at": 1797984000,
+          "expired": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/devices",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/devices",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/{id}",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "status": "revoked"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/{id}",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/{id}",
+      "status": 404,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "Not found."
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/{id}",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/devices/revoke-others",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "revoked": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/devices/revoke-others",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/devices/revoke-others",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/inactive",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "removed": 1
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/inactive",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/inactive",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/logout",
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "status": "revoked"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/logout",
+      "status": 401,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication required."
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/logout",
+      "status": 500,
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "error": {
+          "code": "internal_error",
+          "message": "Internal server error."
+        }
+      }
+    }
+  ],
+  "origins": [
+    {
+      "input": "https://EXAMPLE.com:443/",
+      "expected": "https://example.com"
+    },
+    {
+      "input": "https://example.com:8443",
+      "expected": "https://example.com:8443"
+    },
+    {
+      "input": "https://bücher.example",
+      "expected": "https://xn--bcher-kva.example"
+    },
+    {
+      "input": "https://[2001:0db8::1]:443/",
+      "expected": "https://[2001:db8::1]"
+    },
+    {
+      "input": "http://localhost:8788",
+      "expected": null
+    },
+    {
+      "input": "https://user@example.com",
+      "expected": null
+    },
+    {
+      "input": "https://example.com/api",
+      "expected": null
+    },
+    {
+      "input": "https://example.com/?x=1",
+      "expected": null
+    },
+    {
+      "input": "https://example.com/#",
+      "expected": null
+    },
+    {
+      "input": "https://example.com?",
+      "expected": null
+    },
+    {
+      "input": "https://example.com\\evil",
+      "expected": null
+    },
+    {
+      "input": " https://example.com",
+      "expected": null
+    },
+    {
+      "input": "https://example.com./",
+      "expected": null
+    },
+    {
+      "input": "https://example.com/%2e",
+      "expected": null
+    },
+    {
+      "input": "https://127.1",
+      "expected": null
+    },
+    {
+      "input": "https://0x7f000001",
+      "expected": null
+    }
+  ],
+  "retry": [
+    {
+      "input": "300",
+      "seconds": "300"
+    },
+    {
+      "input": "600",
+      "seconds": "600"
+    },
+    {
+      "input": "0",
+      "seconds": "300"
+    },
+    {
+      "input": "0005",
+      "seconds": "300"
+    },
+    {
+      "input": "-1",
+      "seconds": "300"
+    },
+    {
+      "input": "1.0",
+      "seconds": "300"
+    },
+    {
+      "input": "1e3",
+      "seconds": "300"
+    },
+    {
+      "input": " 600",
+      "seconds": "300"
+    },
+    {
+      "input": "9223372036854775808",
+      "seconds": "9223372036854775807"
+    },
+    {
+      "input": null,
+      "seconds": "300"
+    },
+    {
+      "input": "Wed, 16 Dec 2026 12:00:00 GMT",
+      "seconds": "300"
+    }
+  ],
+  "success": {
+    "Issuance": {
+      "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "device_id": "00000000-0000-4000-8000-000000000002",
+      "user_id": "00000000-0000-4000-8000-000000000001",
+      "session_kind": "app",
+      "expires_at": null
+    },
+    "Me": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "Example",
+      "role": "user",
+      "device_id": "00000000-0000-4000-8000-000000000002"
+    },
+    "Devices": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Phone",
+        "created_at": "2026-12-16 00:00:00",
+        "revoked_at": null,
+        "session_kind": "app",
+        "last_seen_at": null,
+        "expires_at": null,
+        "expired": false
+      },
+      {
+        "id": "browser",
+        "name": "Web dashboard",
+        "created_at": "2026-12-16 00:00:00",
+        "revoked_at": null,
+        "session_kind": "browser",
+        "last_seen_at": "2026-12-16 00:00:01",
+        "expires_at": 1797984000,
+        "expired": false
+      }
+    ],
+    "Revoked": {
+      "status": "revoked"
+    },
+    "RevokeOthers": {
+      "revoked": 1
+    },
+    "Removed": {
+      "removed": 1
+    }
+  }
+}
