@@ -39,13 +39,13 @@ mod tests{
     async fn export_is_private_and_excludes_deleted(){
         let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
         sqlx::migrate!().run(&db).await.unwrap();
-        for (user,token) in [("alice","token-a"),("bob","token-b")]{
+        for (user,token) in [("alice","6666666666666666666666666666666666666666666666666666666666666666"),("bob","7777777777777777777777777777777777777777777777777777777777777777")]{
             sqlx::query("INSERT INTO users(id,username,password_hash) VALUES(?,?,'secret-hash')").bind(user).bind(user).execute(&db).await.unwrap();
             sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES(?,?,'Test',?)").bind(user).bind(user).bind(hex::encode(Sha256::digest(token.as_bytes()))).execute(&db).await.unwrap();
             sqlx::query("INSERT INTO favourites(user_id,favourite_key,kind,metadata,deleted,revision) VALUES(?,'track:1','track',?,0,1)").bind(user).bind(json!({"title":user}).to_string()).execute(&db).await.unwrap();
         }
         sqlx::query("INSERT INTO favourites(user_id,favourite_key,kind,metadata,deleted,revision) VALUES('alice','track:2','track','{}',1,2)").execute(&db).await.unwrap();
-        let request=Request::builder().uri("/api/v1/export").header("authorization","Bearer token-a").body(Body::empty()).unwrap();
+        let request=Request::builder().uri("/api/v1/export").header("authorization","Bearer 6666666666666666666666666666666666666666666666666666666666666666").body(Body::empty()).unwrap();
         let response=routes().with_state(db.clone()).oneshot(request).await.unwrap();
         assert_eq!(response.status(),StatusCode::OK);
         let bytes=to_bytes(response.into_body(),1024*1024).await.unwrap();

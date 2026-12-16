@@ -3,10 +3,12 @@ use serde_json::{json,Value};
 use sha2::{Digest,Sha256};
 use tower::ServiceExt;
 async fn call(app:&Router,method:&str,path:&str,body:Value)->(StatusCode,Value){
- call_raw(app,method,path,"Bearer contract-token","application/json",body.to_string(),true).await
+ call_raw(app,method,path,"Bearer 1111111111111111111111111111111111111111111111111111111111111111","application/json",body.to_string(),true).await
 }
 async fn call_raw(app:&Router,method:&str,path:&str,token:&str,content_type:&str,body:String,capture_success:bool)->(StatusCode,Value){
- let req=Request::builder().method(method).uri(path).header("authorization",token).header("content-type",content_type).body(Body::from(body)).unwrap();
+ let mut builder=Request::builder().method(method).uri(path).header("content-type",content_type);
+ if !matches!(path,"/api/v1/login"|"/api/v1/register"){builder=builder.header("authorization",token);}
+ let req=builder.body(Body::from(body)).unwrap();
  let r=app.clone().oneshot(req).await.unwrap();let s=r.status();
  let response_type=r.headers().get("content-type").and_then(|v|v.to_str().ok()).unwrap_or("").to_owned();
  let b=to_bytes(r.into_body(),20*1024*1024).await.unwrap();
@@ -22,7 +24,7 @@ async fn large_collections_paging_replay_and_conflicts(){
  let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
  sqlx::migrate!().run(&db).await.unwrap();
  sqlx::query("INSERT INTO users(id,username,password_hash) VALUES('contract','contract','unused')").execute(&db).await.unwrap();
- sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('contract-device','contract','Test',?)").bind(hex::encode(Sha256::digest(b"contract-token"))).execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('contract-device','contract','Test',?)").bind(hex::encode(Sha256::digest(b"1111111111111111111111111111111111111111111111111111111111111111"))).execute(&db).await.unwrap();
  let app=crate::favourites::routes().merge(crate::library::routes()).merge(crate::auth::routes()).with_state(db);
  let path="/api/v1/favourites/sync";
  let fixture:Value=serde_json::from_str(include_str!("../tests/fixtures/sync-example.json")).unwrap();
@@ -52,7 +54,7 @@ async fn atomic_validation_mixed_results_and_tombstone_restore(){
  let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
  sqlx::migrate!().run(&db).await.unwrap();
  sqlx::query("INSERT INTO users(id,username,password_hash) VALUES('contract','contract','unused'),('other','other','unused')").execute(&db).await.unwrap();
- sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('contract-device','contract','Test',?),('other-device','other','Other','other-hash')").bind(hex::encode(Sha256::digest(b"contract-token"))).execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('contract-device','contract','Test',?),('other-device','other','Other','other-hash')").bind(hex::encode(Sha256::digest(b"1111111111111111111111111111111111111111111111111111111111111111"))).execute(&db).await.unwrap();
  let app=crate::favourites::routes().merge(crate::auth::routes()).with_state(db);
  let p="/api/v1/favourites/sync";
  let m=json!({"key":"track:a","kind":"track","base_revision":0,"deleted":false,"metadata":{"title":"Song"}});
@@ -77,7 +79,7 @@ async fn fixture_db()->sqlx::SqlitePool{
  let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
  sqlx::migrate!().run(&db).await.unwrap();
  sqlx::query("INSERT INTO users(id,username,password_hash) VALUES('contract','contract','unused'),('other','other','unused')").execute(&db).await.unwrap();
- sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,created_at) VALUES('contract-device','contract','Test',?,'2026-01-01 00:00:00'),('other-device','other','Other','other-hash','2026-01-01 00:00:00')").bind(hex::encode(Sha256::digest(b"contract-token"))).execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,created_at) VALUES('contract-device','contract','Test',?,'2026-01-01 00:00:00'),('other-device','other','Other','other-hash','2026-01-01 00:00:00')").bind(hex::encode(Sha256::digest(b"1111111111111111111111111111111111111111111111111111111111111111"))).execute(&db).await.unwrap();
  db
 }
 #[tokio::test]
@@ -131,7 +133,7 @@ fn int64_and_rust_whitespace_boundaries(){
 async fn bounded_conflicts_rollback_and_structured_errors(){
  async fn call(app:&Router,method:&str,path:&str,body:Value)->(StatusCode,Value){
  // Capture errors but avoid dumping multi-megabyte synthetic successful pages.
- call_raw(app,method,path,"Bearer contract-token","application/json",body.to_string(),false).await
+ call_raw(app,method,path,"Bearer 1111111111111111111111111111111111111111111111111111111111111111","application/json",body.to_string(),false).await
  }
  let db=fixture_db().await;
  let app=crate::library::routes().with_state(db);
@@ -161,11 +163,11 @@ async fn sync_error_capture_matrix(){
  let push=format!("{p}/sync");
  for (method,path,token,content_type,body,status,code) in [
  ("GET",p.clone(),"Bearer invalid","application/json",String::new(),401,"unauthorized"),
- ("GET",format!("{p}?after=-1"),"Bearer contract-token","application/json",String::new(),400,"invalid_request"),
- ("POST",push.clone(),"Bearer contract-token","application/json","{".into(),400,"invalid_request"),
- ("POST",push.clone(),"Bearer contract-token","text/plain","{}".into(),415,"unsupported_media_type"),
- ("POST",push.clone(),"Bearer contract-token","application/json","{\"changes\":[{}]}".into(),422,"invalid_json"),
- ("POST",push.clone(),"Bearer contract-token","application/json",format!("{{\"changes\":[],\"padding\":\"{}\"}}","x".repeat(request_limit)),413,"body_too_large")
+ ("GET",format!("{p}?after=-1"),"Bearer 1111111111111111111111111111111111111111111111111111111111111111","application/json",String::new(),400,"invalid_request"),
+ ("POST",push.clone(),"Bearer 1111111111111111111111111111111111111111111111111111111111111111","application/json","{".into(),400,"invalid_request"),
+ ("POST",push.clone(),"Bearer 1111111111111111111111111111111111111111111111111111111111111111","text/plain","{}".into(),415,"unsupported_media_type"),
+ ("POST",push.clone(),"Bearer 1111111111111111111111111111111111111111111111111111111111111111","application/json","{\"changes\":[{}]}".into(),422,"invalid_json"),
+ ("POST",push.clone(),"Bearer 1111111111111111111111111111111111111111111111111111111111111111","application/json",format!("{{\"changes\":[],\"padding\":\"{}\"}}","x".repeat(request_limit)),413,"body_too_large")
  ]{
  let (s,v)=call_raw(&app,method,&path,token,content_type,body,true).await;
  assert_eq!(s.as_u16(),status,"{resource}: {code}");assert_eq!(v["error"]["code"],code);
@@ -255,7 +257,7 @@ async fn android_qualification_fixtures_and_v1_compatibility(){
 #[tokio::test]
 async fn history_isolation_atomicity_and_unknown_delete(){
  let db=fixture_db().await;
- sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('other-test','other','Other test',?)").bind(hex::encode(Sha256::digest(b"other-token"))).execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES('other-test','other','Other test',?)").bind(hex::encode(Sha256::digest(b"2222222222222222222222222222222222222222222222222222222222222222"))).execute(&db).await.unwrap();
  let app=crate::history::routes().merge(crate::backups::routes()).with_state(db);
  let e:Value=serde_json::from_str(include_str!("../tests/fixtures/listening-event.json")).unwrap();
  let p="/api/v1/history/append";let c="/api/v1/history/changes";let d="/api/v1/history/delete";
@@ -266,10 +268,10 @@ async fn history_isolation_atomicity_and_unknown_delete(){
  let (_,r)=call(&app,"POST",p,json!({"events":[e.clone()]})).await;assert_eq!(r["results"][0]["status"],"applied");
  let (_,page)=call(&app,"GET",c,Value::Null).await;
  let (_,replay)=call(&app,"GET",c,Value::Null).await;assert_eq!(page,replay);
- let (_,other)=call_raw(&app,"GET",c,"Bearer other-token","application/json",String::new(),true).await;assert_eq!(other["changes"],json!([]));
- let (_,other)=call_raw(&app,"GET","/api/v1/export","Bearer other-token","application/json",String::new(),true).await;assert_eq!(other["listening_history"],json!([]));
+ let (_,other)=call_raw(&app,"GET",c,"Bearer 2222222222222222222222222222222222222222222222222222222222222222","application/json",String::new(),true).await;assert_eq!(other["changes"],json!([]));
+ let (_,other)=call_raw(&app,"GET","/api/v1/export","Bearer 2222222222222222222222222222222222222222222222222222222222222222","application/json",String::new(),true).await;assert_eq!(other["listening_history"],json!([]));
  // Other account deletion reserves only its own UUID.
- let (_,r)=call_raw(&app,"POST",d,"Bearer other-token","application/json",json!({"event_ids":[e["event_id"]]}).to_string(),true).await;assert_eq!(r["results"][0]["status"],"deleted");
+ let (_,r)=call_raw(&app,"POST",d,"Bearer 2222222222222222222222222222222222222222222222222222222222222222","application/json",json!({"event_ids":[e["event_id"]]}).to_string(),true).await;assert_eq!(r["results"][0]["status"],"deleted");
  let (_,own)=call(&app,"GET",c,Value::Null).await;assert_eq!(own["changes"][0]["event"],e);
  let unknown="00000000-0000-4000-8000-000000000003";
  let (_,r)=call(&app,"POST",d,json!({"event_ids":[unknown]})).await;
@@ -330,12 +332,12 @@ async fn dataset_guard_rejects_old_generation_and_preserves_identity(){
  }
  let (_,v)=request(&app,"GET","/api/v1/dataset",None,Value::Null,"Bearer invalid").await;assert_eq!(v,json!(second));
  for id in [None,Some(&first)]{
- let (s,r)=request(&app,"POST",p,id,m.clone(),"Bearer contract-token").await;assert_eq!(s,409);assert_eq!(r["error"]["code"],"reset_required");
+ let (s,r)=request(&app,"POST",p,id,m.clone(),"Bearer 1111111111111111111111111111111111111111111111111111111111111111").await;assert_eq!(s,409);assert_eq!(r["error"]["code"],"reset_required");
  }
- let (s,_)=request(&app,"GET","/api/v1/favourites/changes?after=999",Some(&first),Value::Null,"Bearer contract-token").await;assert_eq!(s,409);
+ let (s,_)=request(&app,"GET","/api/v1/favourites/changes?after=999",Some(&first),Value::Null,"Bearer 1111111111111111111111111111111111111111111111111111111111111111").await;assert_eq!(s,409);
  let (s,_)=request(&app,"POST",p,Some(&first),m.clone(),"Bearer invalid").await;assert_eq!(s,401);
- let (_,r)=request(&app,"GET","/api/v1/favourites/changes",Some(&second),Value::Null,"Bearer contract-token").await;assert_eq!(r["changes"],json!([]));
- let (s,r)=request(&app,"POST",p,Some(&second),m,"Bearer contract-token").await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
+ let (_,r)=request(&app,"GET","/api/v1/favourites/changes",Some(&second),Value::Null,"Bearer 1111111111111111111111111111111111111111111111111111111111111111").await;assert_eq!(r["changes"],json!([]));
+ let (s,r)=request(&app,"POST",p,Some(&second),m,"Bearer 1111111111111111111111111111111111111111111111111111111111111111").await;assert_eq!(s,200);assert_eq!(r["results"][0]["status"],"applied");
  std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -359,29 +361,29 @@ async fn production_dataset_guard_matrix_and_reused_revision(){
  for resource in ["favourites","profiles","library","songs"]{let p=format!("/api/v1/{resource}");routes.push(("GET",p.clone(),Value::Null));routes.push(("GET",format!("{p}/changes"),Value::Null));routes.push(("POST",format!("{p}/sync"),json!({"changes":[]})));}
  for (method,path,body) in [("POST","/api/v1/media/mappings/set",json!({"source":{"provider":"youtube","kind":"track","id":"AAAAAAAAAAA"},"target":{"provider":"tido","kind":"track","id":"test"},"base_revision":0})),("POST","/api/v1/media/mappings/lookup",json!({"sources":[]})),("GET","/api/v1/media/mappings/changes",Value::Null),("POST","/api/v1/history/append",json!({"events":[]})),("POST","/api/v1/history/delete",json!({"event_ids":[]})),("GET","/api/v1/history/changes",Value::Null)]{routes.push((method,path.to_owned(),body));}
  for (method,path,body) in routes{
- for pin in [None,Some(&old)]{let (s,v)=probe(&app,&current,pin,method,&path,"Bearer contract-token",body.clone()).await;assert_eq!(s,409);assert_eq!(v["error"]["code"],"reset_required");}
+ for pin in [None,Some(&old)]{let (s,v)=probe(&app,&current,pin,method,&path,"Bearer 1111111111111111111111111111111111111111111111111111111111111111",body.clone()).await;assert_eq!(s,409);assert_eq!(v["error"]["code"],"reset_required");}
  assert_eq!(probe(&app,&current,Some(&old),method,&path,"Bearer invalid",body.clone()).await.0,401);
- assert_eq!(probe(&app,&current,Some(&current),method,&path,"Bearer contract-token",body).await.0,200);
+ assert_eq!(probe(&app,&current,Some(&current),method,&path,"Bearer 1111111111111111111111111111111111111111111111111111111111111111",body).await.0,200);
  let (method,path,body)=if method=="GET"{("GET",format!("{path}?after=-1"),Value::Null)}else{("POST",path,json!({"invalid":true}))};
- let (s,_)=probe(&app,&current,Some(&current),method,&path,"Bearer contract-token",body).await;assert!(s==400||s==422);
+ let (s,_)=probe(&app,&current,Some(&current),method,&path,"Bearer 1111111111111111111111111111111111111111111111111111111111111111",body).await;assert!(s==400||s==422);
  }
  let p="/api/v1/favourites/sync";
  let mutation=json!({"changes":[{"key":"track:reused","kind":"track","base_revision":0,"deleted":false,"metadata":{"title":"Restored new record"}}]});
- let (_,v)=probe(&app,&current,Some(&current),"POST",p,"Bearer contract-token",mutation).await;let rev=v["results"][0]["revision"].as_i64().unwrap();
+ let (_,v)=probe(&app,&current,Some(&current),"POST",p,"Bearer 1111111111111111111111111111111111111111111111111111111111111111",mutation).await;let rev=v["results"][0]["revision"].as_i64().unwrap();
  let delete=json!({"changes":[{"key":"track:reused","kind":"track","base_revision":rev,"deleted":true,"metadata":{}}]});
- assert_eq!(probe(&app,&current,Some(&old),"POST",p,"Bearer contract-token",delete).await.0,409);
- let (_,v)=probe(&app,&current,Some(&current),"GET","/api/v1/favourites","Bearer contract-token",Value::Null).await;assert_eq!(v["items"][0]["metadata"]["title"],"Restored new record");
+ assert_eq!(probe(&app,&current,Some(&old),"POST",p,"Bearer 1111111111111111111111111111111111111111111111111111111111111111",delete).await.0,409);
+ let (_,v)=probe(&app,&current,Some(&current),"GET","/api/v1/favourites","Bearer 1111111111111111111111111111111111111111111111111111111111111111",Value::Null).await;assert_eq!(v["items"][0]["metadata"]["title"],"Restored new record");
 }
 
 #[tokio::test]
 async fn browser_account_assertion_fences_cookie_owner(){
  use crate::dataset::{Dataset,DEPLOYMENT,GENERATION,ACCOUNT};
  let db=fixture_db().await;
- sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,session_kind) VALUES('browser-other','other','Browser',?,'browser')").bind(hex::encode(Sha256::digest(b"browser-other-token"))).execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,session_kind) VALUES('browser-other','other','Browser',?,'browser')").bind(hex::encode(Sha256::digest(b"3333333333333333333333333333333333333333333333333333333333333333"))).execute(&db).await.unwrap();
  let id=Dataset::fresh();let app=crate::dataset::protect(crate::dataset::sync_routes(),db.clone(),id.clone()).merge(crate::dataset::recovery_routes()).with_state(db.clone());
  let body=json!({"changes":[{"key":"track:wrong-account","kind":"track","base_revision":0,"deleted":false,"metadata":{"title":"Unsent draft"}}]});
  for (owner,expected) in [(Some("contract"),409),(None,409),(Some("other"),200)]{
- let mut b=Request::builder().method("POST").uri("/api/v1/favourites/sync").header("cookie","groovedl_session=browser-other-token").header("x-groovedl-web","1").header("content-type","application/json").header(DEPLOYMENT,id.deployment_id.as_str()).header(GENERATION,id.generation.as_str());
+ let mut b=Request::builder().method("POST").uri("/api/v1/favourites/sync").header("cookie","groovedl_session=3333333333333333333333333333333333333333333333333333333333333333").header("x-groovedl-web","1").header("content-type","application/json").header(DEPLOYMENT,id.deployment_id.as_str()).header(GENERATION,id.generation.as_str());
  if let Some(owner)=owner{b=b.header(ACCOUNT,owner);}
  let r=app.clone().oneshot(b.body(Body::from(body.to_string())).unwrap()).await.unwrap();assert_eq!(r.status().as_u16(),expected);
  let count:i64=sqlx::query_scalar("SELECT count(*) FROM favourites WHERE user_id='other'").fetch_one(&db).await.unwrap();assert_eq!(count,if expected==200{1}else{0});
@@ -407,7 +409,7 @@ async fn taste_runtime_quarantine_sanitize_export_and_rollback(){
  let rev=sqlx::query("INSERT INTO library_changes(user_id,library_key,kind,metadata,deleted) VALUES('contract','settings','preferences',?,0)").bind(raw).execute(&db).await.unwrap().last_insert_rowid();
  sqlx::query("INSERT INTO library(user_id,library_key,kind,metadata,deleted,revision) VALUES('contract','settings','preferences',?,0,?)").bind(raw).bind(rev).execute(&db).await.unwrap();
  let req=json!({"resource":"library","key":"settings","base_revision":rev,"confirmed":true}).to_string();
- let san="/api/v1/taste/sanitize";let exp="/api/v1/export";let generation=id.generation.as_str();let ct="application/json";let token="Bearer contract-token";let own=Some("contract");
+ let san="/api/v1/taste/sanitize";let exp="/api/v1/export";let generation=id.generation.as_str();let ct="application/json";let token="Bearer 1111111111111111111111111111111111111111111111111111111111111111";let own=Some("contract");
  for (method,path,body) in [("POST",san,req.as_str()),("GET",exp,"")]{
   assert_eq!(probe(&app,&id,method,path,None,token,generation,ct,body,false).await.1["error"]["code"],"account_changed");
   assert_eq!(probe(&app,&id,method,path,Some("other"),token,generation,ct,body,false).await.1["error"]["code"],"account_changed");
@@ -503,7 +505,7 @@ async fn quarantine_all_kinds_cookie_isolation_and_selection_rollback(){
  let db=fixture_db().await;
  let id=Dataset::fresh();
  let app=crate::dataset::protect(crate::dataset::sync_routes().merge(crate::taste_sanitize::routes()).merge(crate::backups::routes()),db.clone(),id.clone()).with_state(db.clone());
- for (user,token) in [("contract","cookie-contract"),("other","cookie-other")]{
+ for (user,token) in [("contract","4444444444444444444444444444444444444444444444444444444444444444"),("other","5555555555555555555555555555555555555555555555555555555555555555")]{
   sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,session_kind) VALUES(?,?,'Browser',?,'browser')").bind(token).bind(user).bind(hex::encode(Sha256::digest(token.as_bytes()))).execute(&db).await.unwrap();
  }
  async fn request(app:&Router,id:&Dataset,method:&str,path:&str,owner:Option<&str>,cookie:&str,web:bool,body:Value)->(StatusCode,Value){
@@ -532,11 +534,11 @@ async fn quarantine_all_kinds_cookie_isolation_and_selection_rollback(){
   sqlx::query(&format!("INSERT INTO {table}(user_id,{column},kind,metadata,deleted,revision) VALUES(?,?,?,?,0,?)")).bind("contract").bind(key).bind(kind).bind(&raw).bind(rev).execute(&db).await.unwrap();
   revisions.push(rev);
  }
- let own=Some("contract");let cookie="cookie-contract";let exp="/api/v1/export";let san="/api/v1/taste/sanitize";
+ let own=Some("contract");let cookie="4444444444444444444444444444444444444444444444444444444444444444";let exp="/api/v1/export";let san="/api/v1/taste/sanitize";
  for (method,path,body) in [("GET",exp,Value::Null),("POST",san,json!({"resource":"library","key":"settings","base_revision":revisions[6],"confirmed":true}))]{
   assert_eq!(request(&app,&id,method,path,own,cookie,false,body.clone()).await.0,401);
   assert_eq!(request(&app,&id,method,path,None,cookie,true,body.clone()).await.0,409);
-  assert_eq!(request(&app,&id,method,path,own,"cookie-other",true,body).await.0,409);
+  assert_eq!(request(&app,&id,method,path,own,"5555555555555555555555555555555555555555555555555555555555555555",true,body).await.0,409);
  }
  let (_,export)=request(&app,&id,"GET",exp,own,cookie,true,Value::Null).await;
  for (i,(table,_,_,key,kind,md)) in kinds.iter().enumerate(){
@@ -552,7 +554,7 @@ async fn quarantine_all_kinds_cookie_isolation_and_selection_rollback(){
   assert_eq!(conflict["results"][0]["current"],expected);
   assert_eq!(request(&app,&id,"POST",&path,own,cookie,true,json!({"changes":[{"key":key,"kind":kind,"base_revision":revisions[i],"deleted":false,"metadata":md}]})).await.0,400);
  }
- let (_,other)=request(&app,&id,"GET",exp,Some("other"),"cookie-other",true,Value::Null).await;
+ let (_,other)=request(&app,&id,"GET",exp,Some("other"),"5555555555555555555555555555555555555555555555555555555555555555",true,Value::Null).await;
  for table in ["favourites","profiles","library","songs"]{assert_eq!(other[table],json!([]));}
  // A quarantined selection must not be implicitly cleared by deleting its clean target.
  let clean=json!({"schema_version":1,"name":"Clean","artist_rules":[],"genre_rules":[]});

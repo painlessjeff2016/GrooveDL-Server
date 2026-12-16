@@ -142,28 +142,28 @@ mod tests{
     async fn restore_conflict_deletion_and_isolation(){
         let db=sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
         sqlx::migrate!().run(&db).await.unwrap();
-        for (user,token) in [("alice","token-a"),("bob","token-b")]{
+        for (user,token) in [("alice","6666666666666666666666666666666666666666666666666666666666666666"),("bob","7777777777777777777777777777777777777777777777777777777777777777")]{
             sqlx::query("INSERT INTO users(id,username,password_hash) VALUES(?,?,'unused')").bind(user).bind(user).execute(&db).await.unwrap();
             sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES(?,?,'Test',?)").bind(user).bind(user).bind(hex::encode(Sha256::digest(token.as_bytes()))).execute(&db).await.unwrap();
         }
         let path="/api/v1/profiles/sync";
         let add=json!({"changes":[{"key":"profile:example","kind":"profile","base_revision":0,"deleted":false,"metadata":{"schema_version":1,"name":"Example","artist_rules":[],"genre_rules":[]}}]});
-        let (s,r)=call(&db,"POST",path,"token-a",add.clone()).await;
+        let (s,r)=call(&db,"POST",path,"6666666666666666666666666666666666666666666666666666666666666666",add.clone()).await;
         assert_eq!(s,StatusCode::OK);assert_eq!(r["results"][0]["status"],"applied");
         let rev=r["results"][0]["revision"].as_i64().unwrap();
-        let (_,r)=call(&db,"POST",path,"token-a",add.clone()).await;assert_eq!(r["results"][0]["status"],"unchanged");
-        let (_,r)=call(&db,"POST",path,"token-a",json!({"changes":[]})).await;assert_eq!(r["results"].as_array().unwrap().len(),0);
-        let (_,r)=call(&db,"GET","/api/v1/profiles/changes?after=0","token-a",Value::Null).await;assert_eq!(r["changes"].as_array().unwrap().len(),1);
-        let (_,r)=call(&db,"GET","/api/v1/profiles","token-b",Value::Null).await;assert_eq!(r["count"],0);
-        let (_,s)=call(&db,"POST",path,"token-a",json!({"changes":[{"key":"active","kind":"selection","base_revision":0,"deleted":false,"metadata":{"profile_key":"profile:example"}}]})).await;
+        let (_,r)=call(&db,"POST",path,"6666666666666666666666666666666666666666666666666666666666666666",add.clone()).await;assert_eq!(r["results"][0]["status"],"unchanged");
+        let (_,r)=call(&db,"POST",path,"6666666666666666666666666666666666666666666666666666666666666666",json!({"changes":[]})).await;assert_eq!(r["results"].as_array().unwrap().len(),0);
+        let (_,r)=call(&db,"GET","/api/v1/profiles/changes?after=0","6666666666666666666666666666666666666666666666666666666666666666",Value::Null).await;assert_eq!(r["changes"].as_array().unwrap().len(),1);
+        let (_,r)=call(&db,"GET","/api/v1/profiles","7777777777777777777777777777777777777777777777777777777777777777",Value::Null).await;assert_eq!(r["count"],0);
+        let (_,s)=call(&db,"POST",path,"6666666666666666666666666666666666666666666666666666666666666666",json!({"changes":[{"key":"active","kind":"selection","base_revision":0,"deleted":false,"metadata":{"profile_key":"profile:example"}}]})).await;
         assert_eq!(s["results"][0]["status"],"applied");
-        let (_,s)=call(&db,"GET","/api/v1/profiles","token-a",Value::Null).await;
+        let (_,s)=call(&db,"GET","/api/v1/profiles","6666666666666666666666666666666666666666666666666666666666666666",Value::Null).await;
         assert_eq!(s["selection"]["metadata"]["profile_key"],"profile:example");
-        let (_,r)=call(&db,"POST",path,"token-a",json!({"changes":[{"key":"profile:example","kind":"profile","base_revision":rev,"deleted":true,"metadata":{}}]})).await;
+        let (_,r)=call(&db,"POST",path,"6666666666666666666666666666666666666666666666666666666666666666",json!({"changes":[{"key":"profile:example","kind":"profile","base_revision":rev,"deleted":true,"metadata":{}}]})).await;
         assert_eq!(r["results"][0]["status"],"applied");
-        let (_,r)=call(&db,"POST",path,"token-a",add).await;assert_eq!(r["results"][0]["status"],"conflict");
-        let (_,r)=call(&db,"GET",&format!("/api/v1/profiles/changes?after={rev}"),"token-a",Value::Null).await;assert!(r["changes"].as_array().unwrap().iter().any(|x|x["deleted"]==true));
-        let (_,r)=call(&db,"GET","/api/v1/profiles","token-a",Value::Null).await;assert_eq!(r["count"],0);assert!(r["selection"]["metadata"]["profile_key"].is_null());
+        let (_,r)=call(&db,"POST",path,"6666666666666666666666666666666666666666666666666666666666666666",add).await;assert_eq!(r["results"][0]["status"],"conflict");
+        let (_,r)=call(&db,"GET",&format!("/api/v1/profiles/changes?after={rev}"),"6666666666666666666666666666666666666666666666666666666666666666",Value::Null).await;assert!(r["changes"].as_array().unwrap().iter().any(|x|x["deleted"]==true));
+        let (_,r)=call(&db,"GET","/api/v1/profiles","6666666666666666666666666666666666666666666666666666666666666666",Value::Null).await;assert_eq!(r["count"],0);assert!(r["selection"]["metadata"]["profile_key"].is_null());
         assert_eq!(call(&db,"GET","/api/v1/profiles","invalid",Value::Null).await.0,StatusCode::UNAUTHORIZED);
     }
 }

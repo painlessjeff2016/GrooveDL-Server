@@ -75,7 +75,7 @@ mod tests{
  use tower::ServiceExt;
  use sha2::{Digest,Sha256};
  async fn call(app:&Router,token:&str,method:&str,path:&str,body:Value)->(StatusCode,Value){
- let r=app.clone().oneshot(Request::builder().method(method).uri(path).header("authorization",format!("Bearer {token}")).header("content-type","application/json").body(Body::from(body.to_string())).unwrap()).await.unwrap();
+ let r=app.clone().oneshot(Request::builder().method(method).uri(path).header("authorization",format!("Bearer {}",hex::encode(Sha256::digest(token.as_bytes())))).header("content-type","application/json").body(Body::from(body.to_string())).unwrap()).await.unwrap();
  let s=r.status();let b=to_bytes(r.into_body(),1024*1024).await.unwrap();(s,serde_json::from_slice(&b).unwrap())
  }
  #[tokio::test]
@@ -84,7 +84,7 @@ mod tests{
  sqlx::migrate!().run(&db).await.unwrap();
  for user in ["alice","bob"]{
  sqlx::query("INSERT INTO users(id,username,password_hash) VALUES(?,?,'unused')").bind(user).bind(user).execute(&db).await.unwrap();
- sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES(?,?,'Test',?)").bind(user).bind(user).bind(hex::encode(Sha256::digest(user.as_bytes()))).execute(&db).await.unwrap();
+ sqlx::query("INSERT INTO devices(id,user_id,name,token_hash) VALUES(?,?,'Test',?)").bind(user).bind(user).bind(hex::encode(Sha256::digest(hex::encode(Sha256::digest(user.as_bytes())).as_bytes()))).execute(&db).await.unwrap();
  }
  let app=routes().with_state(db.clone());let set="/api/v1/media/mappings/set";let lookup="/api/v1/media/mappings/lookup";
  let source=json!({"provider":"youtube","kind":"track","id":"AAAAAAAAAAA"});let target=json!({"provider":"tido","kind":"track","id":"AAAAAAAAAAA"});
