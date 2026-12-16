@@ -75,7 +75,7 @@ async fn register_inner(db:SqlitePool,c:Credentials,browser:bool) -> Reply {
     let result=sqlx::query("INSERT INTO users(id,username,password_hash) VALUES(?,?,?) ON CONFLICT(username) DO NOTHING")
         .bind(&user).bind(&c.username).bind(password).execute(&mut *tx).await.map_err(internal)?;
     if result.rows_affected()!=1 { return Err(StatusCode::CONFLICT); }
-    let reply=session(&mut tx,&user,&c.device).await?;
+    let reply=session(&mut tx,&user,&c.device,browser).await?;
     tx.commit().await.map_err(internal)?; Ok(reply)
 }
 async fn login_inner(db:SqlitePool,c:Credentials,browser:bool) -> Reply {
