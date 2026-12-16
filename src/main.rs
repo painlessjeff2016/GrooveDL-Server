@@ -1,5 +1,6 @@
 mod dataset;
 mod taste;
+mod exact_json;
 mod taste_sanitize;
 mod history;
 mod media_identity;

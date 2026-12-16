@@ -9,7 +9,7 @@ fn internal<E>(_:E)->StatusCode{StatusCode::INTERNAL_SERVER_ERROR}
 #[derive(Deserialize)]
 struct Pull { #[serde(default)] after:i64 }
 #[derive(Deserialize)]
-struct Mutation { key:String, kind:String, base_revision:i64, deleted:bool, metadata:Value }
+struct Mutation { key:String, kind:String, base_revision:i64, deleted:bool, #[serde(deserialize_with="crate::exact_json::deserialize")] metadata:Value }
 #[derive(Deserialize)]
 struct Push { changes:Vec<Mutation> }
 #[derive(FromRow)]
@@ -18,7 +18,7 @@ struct Record { favourite_key:String,kind:String,metadata:String,deleted:bool,re
 struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64,#[serde(skip_serializing_if="Option::is_none")] quarantined:Option<bool> }
 impl Record {
     fn wire(self)->Result<Wire,StatusCode>{
-        let md:Value=serde_json::from_str(&self.metadata).map_err(internal)?;
+        let md:Value=crate::exact_json::parse(&self.metadata).map_err(internal)?;
         let quarantined=!self.deleted&&crate::taste::sensitive(&md);
         Ok(Wire{key:self.favourite_key,kind:self.kind,metadata:if self.deleted{json!({})}else if quarantined{Value::Null}else{md},deleted:self.deleted,revision:self.revision,quarantined:quarantined.then_some(true)})
     }
@@ -65,7 +65,7 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         let revision=current.as_ref().map(|r|r.revision).unwrap_or(0);
         let metadata=if m.deleted {json!({})}else{m.metadata};
         if let Some(r)=current.as_ref(){
-            let old:Value=serde_json::from_str(&r.metadata).map_err(internal)?;
+            let old:Value=crate::exact_json::parse(&r.metadata).map_err(internal)?;
             if !crate::taste::sensitive(&old) && r.kind==m.kind && r.deleted==m.deleted && crate::taste::equal(&old,&metadata){
                 results.push(json!({"key":m.key,"status":"unchanged","revision":revision}));continue;
             }
@@ -74,7 +74,7 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
             let wire=current.map(Record::wire).transpose()?;
             results.push(json!({"key":m.key,"status":"conflict","current":wire}));continue;
         }
-        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|serde_json::from_str(&r.metadata)).transpose().map_err(internal)?;
+        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|crate::exact_json::parse(&r.metadata)).transpose().map_err(internal)?;
         if old.as_ref().is_some_and(crate::taste::sensitive){return Err(StatusCode::BAD_REQUEST);}
         let encoded=metadata.to_string();
         let result=sqlx::query("INSERT INTO favourite_changes(user_id,favourite_key,kind,metadata,deleted) VALUES(?,?,?,?,?)").bind(&user).bind(&m.key).bind(&m.kind).bind(&encoded).bind(m.deleted).execute(&mut *tx).await.map_err(internal)?;
@@ -105,7 +105,7 @@ mod tests{
         let response=routes().with_state(db.clone()).oneshot(req).await.unwrap();
         let status=response.status();
         let data=to_bytes(response.into_body(),1024*1024).await.unwrap();
-        (status,serde_json::from_slice(&data).unwrap_or(Value::Null))
+        (status,crate::exact_json::parse(std::str::from_utf8(&data).unwrap()).unwrap_or(Value::Null))
     }
     #[tokio::test]
     async fn restore_conflict_deletion_and_isolation(){

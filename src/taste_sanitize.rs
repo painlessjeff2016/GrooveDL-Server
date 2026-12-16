@@ -36,7 +36,7 @@ async fn sanitize(State(db):State<SqlitePool>,headers:HeaderMap,body:Bytes)->Res
  let Some((actual,raw,deleted,revision))=row else{return Err(StatusCode::NOT_FOUND)};
  if deleted||actual!=kind{return Err(StatusCode::NOT_FOUND)}
  if revision!=r.base_revision{return Err(StatusCode::CONFLICT)}
- let old:Value=serde_json::from_str(&raw).map_err(internal)?;
+ let old:Value=crate::exact_json::parse(&raw).map_err(internal)?;
  if !crate::taste::sensitive(&old){return Err(StatusCode::CONFLICT)}
  let cleaned=crate::taste::cleaned(&old).to_string();
  let rev=sqlx::query(insert).bind(&user).bind(&r.key).bind(kind).bind(&cleaned).execute(&mut *tx).await.map_err(internal)?.last_insert_rowid();

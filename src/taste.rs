@@ -199,7 +199,7 @@ fn accept(old:Option<&Value>,next:&Value,profile:bool)->bool{
  if sensitive(next){return false}
  let author=|v:&Value|if profile{author_profile(v)}else{author_preferences(v)};
  match old{
- None=>if next.get("schema_version").is_none(){true}else{author(next)},
+ None=>author(next),
  Some(previous) if previous.get("schema_version").is_none()=>{
   // Legacy editing remains available. Conversion has a separate future explicit UX/API;
   // ordinary CAS must not silently change version.

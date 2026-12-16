@@ -64,7 +64,7 @@ async fn local_lookup(State(db):State<SqlitePool>,headers:HeaderMap,Json(input):
  let rows=builder.build_query_as::<(String,String)>().fetch_all(&db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
  let mut items=HashMap::new();
  for (key,raw) in rows{
-  let value:Value=serde_json::from_str(&raw).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
+  let value:Value=crate::exact_json::parse(&raw).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
   if !crate::taste::sensitive(&value)&&value["metadata_resolved"]!=false{items.insert(key.trim_start_matches("youtube:").to_owned(),value);}
  }
  Ok(Json(json!({"items":items})))

@@ -1,0 +1,1 @@
+{"extension":{"$serde_json::private::Number":"9007199254740993"},"nested":[{"$serde_json::private::Number":"1.00000000000000000001","other":true},9007199254740993,1.00000000000000000001]}

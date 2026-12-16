@@ -15,7 +15,7 @@ async fn call_raw(app:&Router,method:&str,path:&str,token:&str,content_type:&str
  let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();
  writeln!(f,"{}",json!({"method":method,"path":path,"status":s.as_u16(),"content_type":response_type,"raw":String::from_utf8_lossy(&b)})).unwrap();
  }
- (s,serde_json::from_slice(&b).unwrap_or(Value::Null))
+ (s,crate::exact_json::parse(std::str::from_utf8(&b).unwrap()).unwrap_or(Value::Null))
 }
 #[tokio::test]
 async fn large_collections_paging_replay_and_conflicts(){
@@ -106,7 +106,7 @@ async fn runtime_contract_capture_and_boundaries(){
  let app=crate::favourites::routes().merge(crate::profiles::routes()).merge(crate::library::routes()).merge(crate::songs::routes()).merge(crate::auth::routes()).merge(crate::capabilities::routes()).with_state(db);
  for (resource,kind,key,metadata) in [
  ("favourites","track","track:x",json!({"title":"Song"})),
- ("profiles","profile","profile:x",json!({"name":"Profile"})),
+ ("profiles","profile","profile:x",json!({"schema_version":1,"name":"Profile","artist_rules":[],"genre_rules":[]})),
  ("library","playlist","playlist:x",json!({"name":"Playlist","tracks":[]})),
  ("songs","track","youtube:AAAAAAAAAAA",json!({"title":"Song","youtube_id":"AAAAAAAAAAA"}))
  ]{
@@ -407,38 +407,38 @@ async fn taste_runtime_quarantine_sanitize_export_and_rollback(){
  let rev=sqlx::query("INSERT INTO library_changes(user_id,library_key,kind,metadata,deleted) VALUES('contract','settings','preferences',?,0)").bind(raw).execute(&db).await.unwrap().last_insert_rowid();
  sqlx::query("INSERT INTO library(user_id,library_key,kind,metadata,deleted,revision) VALUES('contract','settings','preferences',?,0,?)").bind(raw).bind(rev).execute(&db).await.unwrap();
  let req=json!({"resource":"library","key":"settings","base_revision":rev,"confirmed":true}).to_string();
- let san="/api/v1/taste/sanitize";let exp="/api/v1/export";let gen=id.generation.as_str();let ct="application/json";let token="Bearer contract-token";let own=Some("contract");
+ let san="/api/v1/taste/sanitize";let exp="/api/v1/export";let generation=id.generation.as_str();let ct="application/json";let token="Bearer contract-token";let own=Some("contract");
  for (method,path,body) in [("POST",san,req.as_str()),("GET",exp,"")]{
-  assert_eq!(probe(&app,&id,method,path,None,token,gen,ct,body,false).await.1["error"]["code"],"account_changed");
-  assert_eq!(probe(&app,&id,method,path,Some("other"),token,gen,ct,body,false).await.1["error"]["code"],"account_changed");
-  assert_eq!(probe(&app,&id,method,path,own,token,gen,ct,body,true).await.1["error"]["code"],"account_changed");
+  assert_eq!(probe(&app,&id,method,path,None,token,generation,ct,body,false).await.1["error"]["code"],"account_changed");
+  assert_eq!(probe(&app,&id,method,path,Some("other"),token,generation,ct,body,false).await.1["error"]["code"],"account_changed");
+  assert_eq!(probe(&app,&id,method,path,own,token,generation,ct,body,true).await.1["error"]["code"],"account_changed");
   assert_eq!(probe(&app,&id,method,path,own,token,"old",ct,body,false).await.1["error"]["code"],"reset_required");
   assert_eq!(probe(&app,&id,method,path,own,"Bearer invalid","old",ct,body,false).await.0,401);
  }
- let (_,page)=probe(&app,&id,"GET","/api/v1/library",own,token,gen,ct,"",false).await;
+ let (_,page)=probe(&app,&id,"GET","/api/v1/library",own,token,generation,ct,"",false).await;
  assert_eq!(page["items"][0]["quarantined"],true);assert!(page["items"][0]["metadata"].is_null());
- let (_,export)=probe(&app,&id,"GET",exp,own,token,gen,ct,"",false).await;assert_eq!(export["format_version"],2);assert_eq!(export["library"][0]["quarantined"],true);
+ let (_,export)=probe(&app,&id,"GET",exp,own,token,generation,ct,"",false).await;assert_eq!(export["format_version"],2);assert_eq!(export["library"][0]["quarantined"],true);
  let cases:Value=serde_json::from_str(include_str!("../tests/fixtures/taste-sanitize-wire-cases.json")).unwrap();
- for c in cases.as_array().unwrap(){let expected=c["status"].as_u64().unwrap();if expected!=200{assert_eq!(probe(&app,&id,"POST",san,own,token,gen,ct,c["raw"].as_str().unwrap(),false).await.0.as_u16() as u64,expected,"{}",c["name"]);}}
- assert_eq!(probe(&app,&id,"POST",san,own,token,gen,"text/plain",&"x".repeat(4097),false).await.0,415);
- assert_eq!(probe(&app,&id,"POST",san,own,token,gen,ct,&"x".repeat(4097),false).await.0,413);
+ for c in cases.as_array().unwrap(){let expected=c["status"].as_u64().unwrap();if expected!=200{assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,c["raw"].as_str().unwrap(),false).await.0.as_u16() as u64,expected,"{}",c["name"]);}}
+ assert_eq!(probe(&app,&id,"POST",san,own,token,generation,"text/plain",&"x".repeat(4097),false).await.0,415);
+ assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,&"x".repeat(4097),false).await.0,413);
  let missing=json!({"resource":"profiles","key":"missing","base_revision":1,"confirmed":true}).to_string();
- assert_eq!(probe(&app,&id,"POST",san,own,token,gen,ct,&missing,false).await.0,404);
+ assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,&missing,false).await.0,404);
  let stale=json!({"resource":"library","key":"settings","base_revision":rev+1,"confirmed":true}).to_string();
- assert_eq!(probe(&app,&id,"POST",san,own,token,gen,ct,&stale,false).await.0,409);
+ assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,&stale,false).await.0,409);
  let write=json!({"changes":[{"key":"settings","kind":"preferences","base_revision":rev,"deleted":false,"metadata":{"schema_version":1,"quality_intent":"standard"}}]}).to_string();
- assert_eq!(probe(&app,&id,"POST","/api/v1/library/sync",own,token,gen,ct,&write,false).await.0,400);
+ assert_eq!(probe(&app,&id,"POST","/api/v1/library/sync",own,token,generation,ct,&write,false).await.0,400);
  let conflict=json!({"changes":[{"key":"settings","kind":"preferences","base_revision":0,"deleted":false,"metadata":{"schema_version":1,"quality_intent":"standard"}}]}).to_string();
- let (_,c)=probe(&app,&id,"POST","/api/v1/library/sync",own,token,gen,ct,&conflict,false).await;assert_eq!(c["results"][0]["current"]["quarantined"],true);
+ let (_,c)=probe(&app,&id,"POST","/api/v1/library/sync",own,token,generation,ct,&conflict,false).await;assert_eq!(c["results"][0]["current"]["quarantined"],true);
  // Force a write failure after journal insert, then verify transaction rollback.
  sqlx::query("CREATE TRIGGER fail_sanitize BEFORE UPDATE ON library BEGIN SELECT RAISE(ABORT,'test rollback'); END").execute(&db).await.unwrap();
- assert_eq!(probe(&app,&id,"POST",san,own,token,gen,ct,&req,false).await.0,500);
+ assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,&req,false).await.0,500);
  let n:i64=sqlx::query_scalar("SELECT COUNT(*) FROM library_changes WHERE user_id='contract'").fetch_one(&db).await.unwrap();assert_eq!(n,1);
  let stored:String=sqlx::query_scalar("SELECT metadata FROM library WHERE user_id='contract' AND library_key='settings'").fetch_one(&db).await.unwrap();assert_eq!(stored,raw);
  sqlx::query("DROP TRIGGER fail_sanitize").execute(&db).await.unwrap();
- let (status,ok)=probe(&app,&id,"POST",san,own,token,gen,ct,&req,false).await;assert_eq!(status,200);assert_eq!(ok["status"],"applied");assert!(ok.get("metadata").is_none());
+ let (status,ok)=probe(&app,&id,"POST",san,own,token,generation,ct,&req,false).await;assert_eq!(status,200);assert_eq!(ok["status"],"applied");assert!(ok.get("metadata").is_none());
  let new=ok["revision"].as_i64().unwrap();assert!(new>rev);
- let (_,journal)=probe(&app,&id,"GET","/api/v1/library/changes",own,token,gen,ct,"",false).await;assert_eq!(journal["changes"][0]["quarantined"],true);assert_eq!(journal["changes"][1]["metadata"]["extension"]["keep"].as_i64(),Some(9007199254740993));assert_eq!(journal["cursor"],new);
- let clean=json!({"resource":"library","key":"settings","base_revision":new,"confirmed":true}).to_string();assert_eq!(probe(&app,&id,"POST",san,own,token,gen,ct,&clean,false).await.0,409);
- let (_,export)=probe(&app,&id,"GET",exp,own,token,gen,ct,"",false).await;assert_eq!(export["library"][0]["metadata"]["quality_intent"],"standard");
+ let (_,journal)=probe(&app,&id,"GET","/api/v1/library/changes",own,token,generation,ct,"",false).await;assert_eq!(journal["changes"][0]["quarantined"],true);assert_eq!(journal["changes"][1]["metadata"]["extension"]["keep"].as_i64(),Some(9007199254740993));assert_eq!(journal["cursor"],new);
+ let clean=json!({"resource":"library","key":"settings","base_revision":new,"confirmed":true}).to_string();assert_eq!(probe(&app,&id,"POST",san,own,token,generation,ct,&clean,false).await.0,409);
+ let (_,export)=probe(&app,&id,"GET",exp,own,token,generation,ct,"",false).await;assert_eq!(export["library"][0]["metadata"]["quality_intent"],"standard");
 }

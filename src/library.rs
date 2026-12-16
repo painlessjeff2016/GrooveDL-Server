@@ -9,7 +9,7 @@ fn internal<E>(_:E)->StatusCode{StatusCode::INTERNAL_SERVER_ERROR}
 #[derive(Deserialize)]
 struct Pull { #[serde(default)] after:i64 }
 #[derive(Deserialize)]
-struct Mutation { key:String, kind:String, base_revision:i64, deleted:bool, metadata:Value, #[serde(default)] convert_legacy:bool }
+struct Mutation { key:String, kind:String, base_revision:i64, deleted:bool, #[serde(deserialize_with="crate::exact_json::deserialize")] metadata:Value, #[serde(default)] convert_legacy:bool }
 #[derive(Deserialize)]
 struct Push { changes:Vec<Mutation> }
 #[derive(FromRow)]
@@ -18,7 +18,7 @@ struct Record { library_key:String,kind:String,metadata:String,deleted:bool,revi
 struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64,#[serde(skip_serializing_if="Option::is_none")] quarantined:Option<bool> }
 impl Record {
     fn wire(self)->Result<Wire,StatusCode>{
-        let md:Value=serde_json::from_str(&self.metadata).map_err(internal)?;
+        let md:Value=crate::exact_json::parse(&self.metadata).map_err(internal)?;
         let quarantined=!self.deleted&&crate::taste::sensitive(&md);
         Ok(Wire{key:self.library_key,kind:self.kind,metadata:if self.deleted{json!({})}else if quarantined{Value::Null}else{md},deleted:self.deleted,revision:self.revision,quarantined:quarantined.then_some(true)})
     }
@@ -80,7 +80,7 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         let revision=current.as_ref().map(|r|r.revision).unwrap_or(0);
         let metadata=if m.deleted {json!({})}else{m.metadata};
         if let Some(r)=current.as_ref(){
-            let old:Value=serde_json::from_str(&r.metadata).map_err(internal)?;
+            let old:Value=crate::exact_json::parse(&r.metadata).map_err(internal)?;
             if !crate::taste::sensitive(&old) && r.kind==m.kind && r.deleted==m.deleted && crate::taste::equal(&old,&metadata){
                 results.push(json!({"key":m.key,"status":"unchanged","revision":revision}));continue;
             }
@@ -89,7 +89,7 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
             let wire=current.map(Record::wire).transpose()?;
             results.push(json!({"key":m.key,"status":"conflict","current":wire}));continue;
         }
-        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|serde_json::from_str(&r.metadata)).transpose().map_err(internal)?;
+        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|crate::exact_json::parse(&r.metadata)).transpose().map_err(internal)?;
         if old.as_ref().is_some_and(crate::taste::sensitive){return Err(StatusCode::BAD_REQUEST);}
         if m.kind=="preferences" && !m.deleted {
             if m.convert_legacy {
@@ -125,7 +125,7 @@ mod tests{
         let response=routes().with_state(db.clone()).oneshot(req).await.unwrap();
         let status=response.status();
         let data=to_bytes(response.into_body(),1024*1024).await.unwrap();
-        (status,serde_json::from_slice(&data).unwrap_or(Value::Null))
+        (status,crate::exact_json::parse(std::str::from_utf8(&data).unwrap()).unwrap_or(Value::Null))
     }
     #[tokio::test]
     async fn restore_conflict_deletion_and_isolation(){
@@ -154,7 +154,7 @@ mod tests{
         let (_,r)=call(&db,"POST",path,"token-a",add).await;assert_eq!(r["results"][0]["status"],"conflict");
         let (_,r)=call(&db,"GET",&format!("/api/v1/library/changes?after={rev}"),"token-a",Value::Null).await;assert_eq!(r["changes"][0]["deleted"],true);
         let (_,r)=call(&db,"GET","/api/v1/library","token-a",Value::Null).await;assert_eq!(r["count"],0);
-        let settings=json!({"changes":[{"key":"settings","kind":"preferences","base_revision":0,"deleted":false,"metadata":{"quality":"lossless"}}]});
+        let settings=json!({"changes":[{"key":"settings","kind":"preferences","base_revision":0,"deleted":false,"metadata":{"schema_version":1,"quality_intent":"lossless_preferred"}}]});
         let (s,r)=call(&db,"POST",path,"token-a",settings).await;
         assert_eq!(s,StatusCode::OK);assert_eq!(r["results"][0]["status"],"applied");
         let (_,r)=call(&db,"GET","/api/v1/library","token-b",Value::Null).await;assert_eq!(r["count"],0);
