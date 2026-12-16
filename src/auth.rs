@@ -328,4 +328,134 @@ mod tests {
         assert_eq!(call(&db,Method::POST,"/api/v1/logout",Some(regular),Value::Null).await.0,StatusCode::OK);
         assert_eq!(call(&db,Method::GET,"/api/v1/me",Some(regular),Value::Null).await.0,StatusCode::UNAUTHORIZED);
     }
+
+    // Actual HTTP requests driven by the independently accepted synthetic matrix.
+    // Captures use disposable credentials only; never capture production requests.
+    async fn capture(app:&Router,method:&str,path:&str,headers:Vec<(String,String)>,raw:String)->(StatusCode,Value,HeaderMap){
+        let mut b=Request::builder().method(method).uri(path);
+        for (name,value) in headers{b=b.header(name,value);}
+        let r=app.clone().oneshot(b.body(Body::from(raw)).unwrap()).await.unwrap();
+        let status=r.status();let h=r.headers().clone();
+        assert_eq!(h[header::CACHE_CONTROL],"no-store");
+        assert_eq!(h[header::CONTENT_TYPE],"application/json");
+        if status==StatusCode::TOO_MANY_REQUESTS{assert_eq!(h[header::RETRY_AFTER],"300");}else{assert!(!h.contains_key(header::RETRY_AFTER));}
+        let bytes=to_bytes(r.into_body(),2*1024*1024).await.unwrap();
+        let value:Value=crate::exact_json::parse(std::str::from_utf8(&bytes).unwrap()).unwrap();
+        if let Ok(file)=std::env::var("GROOVEDL_CONTRACT_CAPTURE"){
+            use std::io::Write;
+            let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();
+            let mut hs=json!({"Cache-Control":"no-store"});
+            if status==StatusCode::TOO_MANY_REQUESTS{hs["Retry-After"]=json!("300");}
+            // Replace issued secret in synthetic capture, retaining actual response shape.
+            let mut captured=value.clone();if captured.get("token").is_some(){captured["token"]=json!("f".repeat(64));}
+            writeln!(f,"{}",json!({"method":method,"path":path,"status":status.as_u16(),"content_type":"application/json","raw":captured.to_string(),"headers":hs,"auth_capture":true})).unwrap();
+        }
+        (status,value,h)
+    }
+    fn fixture()->Value{serde_json::from_str(include_str!("../tests/fixtures/auth-security-v2.json")).unwrap()}
+    fn expected_error(f:&Value,status:u16)->Value{
+        f["responses"].as_array().unwrap().iter().find(|x|x["status"].as_u64()==Some(status as u64)).unwrap()["body"].clone()
+    }
+    fn fields(v:&Value)->Vec<(String,String)>{
+        v.as_array().map(|a|a.iter().map(|x|(x[0].as_str().unwrap().into(),x[1].as_str().unwrap().into())).collect()).unwrap_or_default()
+    }
+    async fn seed_account(db:&SqlitePool,user:&str,name:&str,password:&str){
+        let stored=hash(password.into()).await.unwrap();
+        sqlx::query("INSERT INTO users(id,username,password_hash) VALUES(?,?,?)").bind(user).bind(name).bind(stored).execute(db).await.unwrap();
+    }
+    async fn seed_device(db:&SqlitePool,user:&str,id:&str,token:&str,kind:&str,expires:Option<i64>,revoked:bool){
+        sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,session_kind,expires_at,revoked_at) VALUES(?,?,'Synthetic',?,?,?,CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END)").bind(id).bind(user).bind(digest(token)).bind(kind).bind(expires).bind(revoked).execute(db).await.unwrap();
+    }
+    fn bearer(token:&str)->Vec<(String,String)>{vec![("authorization".into(),format!("Bearer {token}"))]}
+    #[tokio::test]
+    async fn accepted_credential_http_matrix(){
+        let f=fixture();let db=db().await;
+        sqlx::query("INSERT INTO users(id,username,password_hash) VALUES('opaque-existing-id','Example','unused')").execute(&db).await.unwrap();
+        for (id,ch,kind,exp,revoked) in [("app",'a',"app",None,false),("browser",'b',"browser",None,false),("revoked",'d',"app",None,true),("expired",'e',"app",Some(0),false)]{
+            seed_device(&db,"opaque-existing-id",id,&ch.to_string().repeat(64),kind,exp,revoked).await;
+        }
+        let app=routes().with_state(db.clone());
+        for c in f["header_cases"].as_array().unwrap(){
+            let (status,value,_)=capture(&app,"GET","/api/v1/me",fields(&c["headers"]),String::new()).await;
+            assert_eq!(status.as_u16() as u64,c["status"].as_u64().unwrap(),"{}",c["name"]);
+            if status==StatusCode::OK{assert_eq!(value["id"],"opaque-existing-id");assert_eq!(value["device_id"],c["kind"]);}else{assert_eq!(value,expected_error(&f,401));}
+        }
+    }
+    #[tokio::test]
+    async fn accepted_issuance_http_matrix(){
+        let f=fixture();
+        for c in f["requests"].as_array().unwrap(){
+            let db=db().await;let endpoint=c["endpoint"].as_str().unwrap();
+            let raw=c["raw"].as_str().unwrap();
+            let expected=c["status"].as_u64().unwrap() as u16;
+            let parsed:Value=serde_json::from_str(raw).unwrap_or(Value::Null);
+            if endpoint=="login"&&expected==200{
+                seed_account(&db,"opaque-existing-id",parsed["username"].as_str().unwrap(),parsed["password"].as_str().unwrap()).await;
+            }
+            if endpoint=="register"{
+                seed_account(&db,"inviter","inviter","synthetic-inviter-password").await;
+                sqlx::query("INSERT INTO invitations(token_hash,created_by,expires_at) VALUES(?,'inviter',unixepoch()+86400)").bind(digest("synthetic")).execute(&db).await.unwrap();
+                if c["collision"]==true{seed_account(&db,"existing","Example","synthetic-existing-password").await;}
+            }
+            if c["throttled"]==true{sqlx::query("INSERT INTO auth_limits(scope,attempts,expires_at) VALUES('login:user:example',5,unixepoch()+300)").execute(&db).await.unwrap();}
+            let mut h=fields(&c["headers"]);if let Some(ct)=c["content_type"].as_str(){h.push(("content-type".into(),ct.into()));}
+            let app=routes().with_state(db.clone());let path=format!("/api/v1/{endpoint}");
+            let body=if let Some(n)=c["repeat"].as_u64(){"x".repeat(n as usize)}else{raw.into()};
+            let (status,value,_)=capture(&app,"POST",&path,h,body).await;
+            assert_eq!(status.as_u16(),expected,"{}",c["name"]);
+            if expected==200{
+                assert_eq!(value["session_kind"],"app");assert!(value["expires_at"].is_null());
+                let token=value["token"].as_str().unwrap();assert!(token_valid(token));
+                let device=value["device_id"].as_str().unwrap();assert_eq!(Uuid::parse_str(device).unwrap().get_version_num(),4);
+                let (status,me,_)=capture(&app,"GET","/api/v1/me",bearer(token),String::new()).await;assert_eq!(status,200);
+                assert_eq!(me["id"],value["user_id"]);assert_eq!(me["device_id"],value["device_id"]);
+                if endpoint=="login"{assert_eq!(me["id"],"opaque-existing-id");}else{assert_eq!(Uuid::parse_str(me["id"].as_str().unwrap()).unwrap().get_version_num(),4);}
+                let expiry:Option<i64>=sqlx::query_scalar("SELECT expires_at FROM devices WHERE id=?").bind(device).fetch_one(&db).await.unwrap();assert!(expiry.is_none());
+            }else{assert_eq!(value,expected_error(&f,expected));}
+        }
+    }
+    #[tokio::test]
+    async fn actual_auth_lifecycle_and_web_rollback(){
+        let f=fixture();let db=db().await;
+        seed_account(&db,"opaque-existing-id","Example","synthetic-password").await;
+        seed_account(&db,"other","other","synthetic-password").await;
+        let token="a".repeat(64);let other="b".repeat(64);
+        seed_device(&db,"opaque-existing-id","existing-device",&token,"app",None,false).await;
+        seed_device(&db,"other","foreign-device",&other,"app",None,false).await;
+        let app=routes().with_state(db.clone());
+        let body=json!({"username":"Example","password":"synthetic-password","device":"Phone"}).to_string();
+        let ct=vec![("content-type".into(),"application/json".into())];
+        let (status,wrong,_)=capture(&app,"POST","/api/v1/login",ct.clone(),body.replace("synthetic-password","incorrect-password")).await;assert_eq!(status,401);
+        let (status,unknown,_)=capture(&app,"POST","/api/v1/login",ct.clone(),body.replace("Example","Unknown")).await;assert_eq!(status,401);assert_eq!(wrong,unknown);
+        let mut web=ct.clone();web.push(("x-groovedl-web".into(),"1".into()));
+        let (status,issued,h)=capture(&app,"POST","/api/v1/web/login",web.clone(),body.clone()).await;assert_eq!(status,200);assert_eq!(issued["user_id"],"opaque-existing-id");assert!(issued.get("token").is_none());
+        let cookie=h[header::SET_COOKIE].to_str().unwrap();assert!(cookie.contains("HttpOnly"));assert!(cookie.contains("SameSite=Strict"));assert!(cookie.contains("Max-Age=604800"));
+        let browser_token=cookie.split(';').next().unwrap().strip_prefix("groovedl_session=").unwrap();
+        let device=issued["device_id"].as_str().unwrap();
+        let (kind,expiry):(String,i64)=sqlx::query_as("SELECT session_kind,expires_at FROM devices WHERE id=?").bind(device).fetch_one(&db).await.unwrap();assert_eq!(kind,"browser");let now:i64=sqlx::query_scalar("SELECT unixepoch()").fetch_one(&db).await.unwrap();assert!((604790..=604800).contains(&(expiry-now)));
+        assert_eq!(capture(&app,"GET","/api/v1/me",bearer(browser_token),String::new()).await.0,401);
+        let browser_headers=vec![("cookie".into(),format!("groovedl_session={browser_token}")),("x-groovedl-web".into(),"1".into())];
+        assert_eq!(capture(&app,"GET","/api/v1/me",browser_headers.clone(),String::new()).await.0,200);
+        let (status,list,_)=capture(&app,"GET","/api/v1/devices",bearer(&token),String::new()).await;assert_eq!(status,200);assert_eq!(list.as_array().unwrap().len(),2);
+        assert_eq!(capture(&app,"DELETE","/api/v1/devices/foreign-device",bearer(&token),String::new()).await.0,404);
+        assert_eq!(capture(&app,"DELETE","/api/v1/devices/foreign-device",bearer(&other),String::new()).await.0,200);
+        let (status,r,_)=capture(&app,"POST","/api/v1/devices/revoke-others",bearer(&token),String::new()).await;assert_eq!(status,200);assert_eq!(r["revoked"],1);
+        assert_eq!(capture(&app,"GET","/api/v1/me",browser_headers,String::new()).await.0,401);
+        let (status,r,_)=capture(&app,"DELETE","/api/v1/devices/inactive",bearer(&token),String::new()).await;assert_eq!(status,200);assert_eq!(r["removed"],1);
+        sqlx::query("INSERT INTO invitations(token_hash,created_by,expires_at) VALUES(?,'opaque-existing-id',unixepoch()+86400)").bind(digest("synthetic")).execute(&db).await.unwrap();
+        sqlx::query("CREATE TRIGGER reject_browser BEFORE INSERT ON devices WHEN NEW.session_kind='browser' BEGIN SELECT RAISE(ABORT,'synthetic failure'); END").execute(&db).await.unwrap();
+        let reg=json!({"username":"NewUser","password":"synthetic-password","device":"Phone","invitation":"synthetic"}).to_string();
+        let (status,error,h)=capture(&app,"POST","/api/v1/web/register",web.clone(),reg.clone()).await;assert_eq!(status,500);assert_eq!(error,expected_error(&f,500));assert!(!h.contains_key(header::SET_COOKIE));
+        let count:i64=sqlx::query_scalar("SELECT count(*) FROM users WHERE username='NewUser'").fetch_one(&db).await.unwrap();assert_eq!(count,0);
+        let used:Option<i64>=sqlx::query_scalar("SELECT used_at FROM invitations WHERE token_hash=?").bind(digest("synthetic")).fetch_one(&db).await.unwrap();assert!(used.is_none());
+        sqlx::query("DROP TRIGGER reject_browser").execute(&db).await.unwrap();
+        let (status,issued,_)=capture(&app,"POST","/api/v1/web/register",web,reg).await;assert_eq!(status,200);assert_eq!(Uuid::parse_str(issued["user_id"].as_str().unwrap()).unwrap().get_version_num(),4);
+        // Saturation is a real handler 429, not a synthetic error response.
+        let permits=PASSWORD_WORK.acquire_many(2).await.unwrap();
+        let (status,error,_)=capture(&app,"POST","/api/v1/login",ct,body).await;assert_eq!(status,429);assert_eq!(error,expected_error(&f,429));drop(permits);
+        assert_eq!(capture(&app,"POST","/api/v1/logout",bearer(&token),String::new()).await.0,200);
+        assert_eq!(capture(&app,"POST","/api/v1/logout",bearer(&token),String::new()).await.0,401);
+        for (method,path) in [("GET","/api/v1/devices"),("DELETE","/api/v1/devices/existing-device"),("POST","/api/v1/devices/revoke-others"),("DELETE","/api/v1/devices/inactive")]{assert_eq!(capture(&app,method,path,bearer(&token),String::new()).await.0,401);}
+    }
+
 }
