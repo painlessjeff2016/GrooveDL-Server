@@ -57,3 +57,18 @@ console.log('Browser draft isolation, reset freeze and 401 preservation passed')
  release({id:'alice',device_id:'old-alice',username:'Alice'});await action;
  assert.equal(vm.runInContext('me.id',ctx),'bob');assert.equal(node('favourite-form').elements.title.value,'Bob draft');
  console.log('Recovery continuation races and stale authentication binding verified');
+
+ // All retained drafts are scanned; blocked archives stay in memory.
+ bindAlice();vm.runInContext('savedDrafts.get(draftKey()).push({drafts:{profile:{original:{metadata:{accountToken:"SYNTHETIC"}}}}})',ctx);
+ started2=new Promise(r=>{startedResolve=r;});action=vm.runInContext('exportDrafts()',ctx);
+ const blocked=assert.rejects(action,/Draft export blocked/);await started2;release({account_id:'alice'});await blocked;
+ assert.equal(downloaded.length,1);assert.equal(vm.runInContext('savedDrafts.has(draftKey())',ctx),true);
+ const exportSource=source.slice(source.indexOf('async function exportPersonal('),source.indexOf("$('personal-export').onclick="));
+ vm.runInContext(exportSource+'\ndatasetFrozen=false;',ctx);
+ let releaseBlob,startedBlob;ctx.fetch=async(path,options)=>{
+  assert.equal(path,'/api/v1/export');assert.equal(options.headers['X-GrooveDL-Account'],'alice');assert.equal(options.headers['X-GrooveDL-Deployment'],pin.deployment_id);assert.equal(options.headers['X-GrooveDL-Generation'],pin.generation);
+  return {status:200,ok:true,headers:{get:n=>n.endsWith('Deployment')?pin.deployment_id:pin.generation},blob:()=>new Promise(r=>{releaseBlob=r;startedBlob();})};
+ };
+ bindAlice();let waitBlob=new Promise(r=>{startedBlob=r;});action=vm.runInContext('exportPersonal()',ctx);await waitBlob;releaseBlob(new Blob(['{}']));await action;assert.equal(downloaded.length,2);
+ bindAlice();waitBlob=new Promise(r=>{startedBlob=r;});action=vm.runInContext('exportPersonal()',ctx);const staleExport=assert.rejects(action,/Account changed/);await waitBlob;switchBob();releaseBlob(new Blob(['{}']));await staleExport;assert.equal(downloaded.length,2);
+ console.log('Sensitive draft archive block and personal export body-race fencing verified');
