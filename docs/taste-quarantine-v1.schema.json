@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://groovedl.invalid/drafts/taste-quarantine-v1",
+  "title": "Proposal 4 quarantine wire types, not active API",
+  "$defs": {
+    "SanitizeRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "resource": {
+              "const": "profiles"
+            },
+            "key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:._-]{1,256}$",
+              "not": {
+                "const": "active"
+              }
+            },
+            "base_revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9223372036854776000,
+              "format": "int64",
+              "x-int64": true,
+              "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+            },
+            "confirmed": {
+              "const": true
+            }
+          },
+          "required": [
+            "resource",
+            "key",
+            "base_revision",
+            "confirmed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "resource": {
+              "const": "library"
+            },
+            "key": {
+              "const": "settings"
+            },
+            "base_revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9223372036854776000,
+              "format": "int64",
+              "x-int64": true,
+              "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+            },
+            "confirmed": {
+              "const": true
+            }
+          },
+          "required": [
+            "resource",
+            "key",
+            "base_revision",
+            "confirmed"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SanitizeSuccess": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "applied"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854776000,
+          "format": "int64",
+          "x-int64": true,
+          "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+        }
+      },
+      "required": [
+        "status",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "QuarantinedRecord": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9:._-]{1,256}$"
+        },
+        "kind": {
+          "enum": [
+            "profile",
+            "preferences",
+            "selection",
+            "playlist",
+            "track",
+            "artist",
+            "album"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854776000,
+          "format": "int64",
+          "x-int64": true,
+          "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
+        },
+        "deleted": {
+          "const": false
+        },
+        "metadata": {
+          "type": "null"
+        },
+        "quarantined": {
+          "const": true
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "revision",
+        "deleted",
+        "metadata",
+        "quarantined"
+      ],
+      "additionalProperties": false
+    },
+    "SanitizeConflict": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": "conflict"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "QuarantineError": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": "quarantined"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

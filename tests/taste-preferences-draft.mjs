@@ -74,8 +74,8 @@ for(const q of f.quality_cases)assert.deepEqual(candidates(q.intent,q.manifest,q
 function evaluate(p,c){
  if(p.schema_version!==1)return {excluded:false,weight:0};
  const matched=[];
- for(const r of p.artist_rules)if(supportedRule('artist_rules',r)&&c.credits.some(x=>identity(x)&&id(x)===id(r.artist)))matched.push(r);
- for(const r of p.genre_rules)if(supportedRule('genre_rules',r)&&c.genres.some(x=>typeof x==='string'&&genre(x)===genre(r.genre)))matched.push(r);
+ for(const r of (Array.isArray(p.artist_rules)?p.artist_rules:[]))if(supportedRule('artist_rules',r)&&c.credits.some(x=>identity(x)&&id(x)===id(r.artist)))matched.push(r);
+ for(const r of (Array.isArray(p.genre_rules)?p.genre_rules:[]))if(supportedRule('genre_rules',r)&&c.genres.some(x=>typeof x==='string'&&genre(x)===genre(r.genre)))matched.push(r);
  return matched.some(r=>r.action==='exclude')?{excluded:true,weight:0}:{excluded:false,weight:Math.max(0,...matched.map(r=>r.weight))};
 }
 for(const {expected,...c} of f.rule_cases)assert.deepEqual(evaluate(f.profile,c),expected);
@@ -109,7 +109,7 @@ function cleaned(x){
  return x;
 }
 function sanitize(record,request){
- if(!request.confirmed||record.deleted||!sensitive(record.metadata))return {status:'rejected'};
+ if(request.confirmed!==true||record.deleted||!sensitive(record.metadata))return {status:'rejected'};
  if(request.base_revision!==record.revision)return {status:'conflict'};
  // Server derives replacement from current record; no caller-supplied metadata accepted.
  if(Object.keys(request).some(k=>!['confirmed','base_revision'].includes(k)))return {status:'rejected'};
@@ -183,3 +183,48 @@ assert.deepEqual(retry(['HIRES','HIRES','LOSSLESS','HIGH','LOW'],['format_unavai
 assert.deepEqual(merge({schema_version:1,extension:{n:0}},{schema_version:1,extension:{n:-0}},{schema_version:1,extension:{n:1}}),{expected:{schema_version:1,extension:{n:1}}});
 assert(prefsUpdate({schema_version:1,extension:{n:0}},{schema_version:1,extension:{n:-0},provider_preference:'tido'}));
 console.log('Proposal 3 quarantine, opaque rules, retry traces and signed-zero checks passed');
+
+for(const bad of [null,{},42,'not an array',false,undefined]){
+ assert.deepEqual(evaluate({...f.profile,artist_rules:bad},{credits:[],genres:['grunge']}),{excluded:false,weight:3});
+ assert.deepEqual(evaluate({...f.profile,genre_rules:bad},f.rule_cases[0]),{excluded:false,weight:4});
+}
+for(const bad of [false,'false','true',1,0,[],{},null,undefined])assert.deepEqual(sanitize(quarantined,{confirmed:bad,base_revision:7}),{status:'rejected'});
+const w=read('docs/taste-quarantine-v1.schema.json');ajv.addSchema(w);
+const check=n=>ajv.compile({$ref:w.$id+'#/$defs/'+n});
+const request=check('SanitizeRequest'),success=check('SanitizeSuccess'),marker=check('QuarantinedRecord');
+const req={resource:'library',key:'settings',base_revision:7,confirmed:true};
+assert(request(req));assert(request({...req,resource:'profiles',key:'profile:one'}));
+for(const bad of [false,'false','true',1,[],{},null,undefined])assert(!request({...req,confirmed:bad}));
+assert(!request({...req,resource:'profiles',key:'active'}));assert(!request({...req,key:'playlist:one'}));assert(!request({...req,base_revision:0}));assert(!request({...req,metadata:{}}));
+function project(record){
+ if(!sensitive(record.metadata))return structuredClone(record);
+ return {key:record.key,kind:record.kind,revision:record.revision,deleted:false,metadata:null,quarantined:true};
+}
+const oldRecord={...quarantined,key:'settings',kind:'preferences'};
+const projected=project(oldRecord);
+assert(marker(projected));assert(!JSON.stringify(projected).includes('synthetic'));
+assert(!marker({...projected,metadata:{accountToken:'synthetic'}}));
+assert.deepEqual(project({...oldRecord,metadata:safe}),{...oldRecord,metadata:safe});
+function sanitizeWire(record,req){
+ if(!request(req))return {http:400,body:{error:{code:'invalid_request',message:'Invalid request.'}}};
+ if(!record||record.deleted||record.key!==req.key||record.kind!==(req.resource==='profiles'?'profile':'preferences'))return {http:404,body:{error:{code:'not_found',message:'Resource not found.'}}};
+ if(record.revision!==req.base_revision||!sensitive(record.metadata))return {http:409,body:{error:{code:'conflict',message:'Request conflicts with current state.'}}};
+ const result=sanitize(record,{confirmed:req.confirmed,base_revision:req.base_revision});
+ assert.equal(result.status,'applied');
+ return {http:200,body:{status:'applied',revision:record.revision+1}};
+}
+const ok=sanitizeWire(oldRecord,req);assert(success(ok.body));assert.equal(ok.http,200);
+assert.deepEqual(ok.body,{status:'applied',revision:8});
+assert(!success({...ok.body,metadata:safe}));
+const conflict=sanitizeWire(oldRecord,{...req,base_revision:6});assert.equal(conflict.http,409);assert(check('SanitizeConflict')(conflict.body));
+assert(!JSON.stringify(conflict).includes('synthetic'));
+assert.equal(sanitizeWire(null,req).http,404);
+assert.equal(sanitizeWire({...oldRecord,metadata:safe},req).http,409);
+ // All metadata surfaces use the same projection; journal cursor is independent of projection.
+const journal=[oldRecord,{...oldRecord,revision:8,metadata:safe}];
+const page={changes:journal.map(project),cursor:8,has_more:false};
+assert(marker(page.changes[0]));assert.equal(page.changes[1].revision,8);assert(!JSON.stringify(page).includes('synthetic'));
+const exported={format_version:2,library:[project(oldRecord)]};
+assert(marker(exported.library[0]));assert(!JSON.stringify(exported).includes('synthetic'));
+assert(sensitive(oldRecord.metadata));
+console.log('Proposal 4 malformed containers, strict confirmation and quarantine wire/projection checks passed');
