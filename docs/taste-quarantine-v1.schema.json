@@ -21,7 +21,7 @@
             "base_revision": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 9223372036854776000,
+              "maximum": 9223372036854775807,
               "format": "int64",
               "x-int64": true,
               "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
@@ -50,7 +50,7 @@
             "base_revision": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 9223372036854776000,
+              "maximum": 9223372036854775807,
               "format": "int64",
               "x-int64": true,
               "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
@@ -78,7 +78,7 @@
         "revision": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 9223372036854776000,
+          "maximum": 9223372036854775807,
           "format": "int64",
           "x-int64": true,
           "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."
@@ -111,7 +111,7 @@
         "revision": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 9223372036854776000,
+          "maximum": 9223372036854775807,
           "format": "int64",
           "x-int64": true,
           "description": "Exact positive signed int64 JSON integer token, maximum 9223372036854775807; enforce losslessly before schema validation."

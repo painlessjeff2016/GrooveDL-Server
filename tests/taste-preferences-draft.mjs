@@ -189,7 +189,19 @@ for(const bad of [null,{},42,'not an array',false,undefined]){
  assert.deepEqual(evaluate({...f.profile,genre_rules:bad},f.rule_cases[0]),{excluded:false,weight:4});
 }
 for(const bad of [false,'false','true',1,0,[],{},null,undefined])assert.deepEqual(sanitize(quarantined,{confirmed:bad,base_revision:7}),{status:'rejected'});
-const w=read('docs/taste-quarantine-v1.schema.json');ajv.addSchema(w);
+import {parse as losslessParse,isLosslessNumber} from 'lossless-json';
+ajv.addFormat('int64',true);
+const wireRaw=fs.readFileSync('docs/taste-quarantine-v1.schema.json','utf8');
+const wireExact=losslessParse(wireRaw);
+const exactBounds=[];
+function collectBounds(v){
+ if(!v||typeof v!=='object'||isLosslessNumber(v))return;
+ if(v['x-int64']===true)exactBounds.push(v.maximum.value);
+ for(const x of Object.values(v))collectBounds(x);
+}
+collectBounds(wireExact);
+assert.deepEqual(exactBounds,Array(4).fill('9223372036854775807'));
+const w=JSON.parse(wireRaw);ajv.addSchema(w);
 const check=n=>ajv.compile({$ref:w.$id+'#/$defs/'+n});
 const request=check('SanitizeRequest'),success=check('SanitizeSuccess'),marker=check('QuarantinedRecord');
 const req={resource:'library',key:'settings',base_revision:7,confirmed:true};
@@ -205,8 +217,44 @@ const projected=project(oldRecord);
 assert(marker(projected));assert(!JSON.stringify(projected).includes('synthetic'));
 assert(!marker({...projected,metadata:{accountToken:'synthetic'}}));
 assert.deepEqual(project({...oldRecord,metadata:safe}),{...oldRecord,metadata:safe});
+// Flat request object: detect all duplicate decoded top-level keys before lossless parse.
+ // The JSON parser validates complete syntax; this scanner only identifies member names.
+function uniqueTopLevel(raw){
+ let depth=0,expectKey=false;const seen=new Set();
+ for(let i=0;i<raw.length;i++){
+  const ch=raw[i];
+  if(ch==='"'){
+   const start=i;for(i++;i<raw.length;i++){if(raw[i]==='\\'){i++;continue;}if(raw[i]==='"')break;}
+   if(depth===1&&expectKey){const k=JSON.parse(raw.slice(start,i+1));if(seen.has(k))return false;seen.add(k);expectKey=false;}
+  }else if(ch==='{'||ch==='['){depth++;if(depth===1&&ch==='{')expectKey=true;}
+  else if(ch==='}'||ch===']')depth--;
+  else if(ch===','&&depth===1)expectKey=true;
+ }
+ return true;
+}
+function exactPositive(v){return isLosslessNumber(v)&&/^[1-9][0-9]*$/.test(v.value)&&BigInt(v.value)<=9223372036854775807n;}
+function rawRequestStatus(raw){
+ try{
+  const p=losslessParse(raw);
+  if(!uniqueTopLevel(raw)||!p||typeof p!=='object'||Array.isArray(p)||isLosslessNumber(p))return 422;
+  if(Object.keys(p).length!==4||!['resource','key','base_revision','confirmed'].every(k=>own(p,k)))return 422;
+  if(typeof p.resource!=='string'||typeof p.key!=='string'||p.confirmed!==true||!exactPositive(p.base_revision))return 422;
+  if(!['profiles','library'].includes(p.resource)||p.key.length<1||p.key.length>256||/[^A-Za-z0-9:._-]/.test(p.key)||(p.resource==='profiles'?p.key==='active':p.key!=='settings'))return 400;
+  return 200;
+ }catch{return 422;}
+}
+for(const c of read('tests/fixtures/taste-sanitize-wire-cases.json'))assert.equal(rawRequestStatus(c.raw),c.status,c.name);
+for(const raw of ['9223372036854775807','9223372036854775808','9223372036854776000','1.0','1e0','"7"','true','0']){
+ for(const field of ['revision','base_revision']){
+  const v=losslessParse('{"'+field+'":'+raw+'}')[field];
+  assert.equal(exactPositive(v),raw==='9223372036854775807');
+ }
+}
+const wireError=(http,code,message)=>({http,body:{error:{code,message}}});
 function sanitizeWire(record,req){
- if(!request(req))return {http:400,body:{error:{code:'invalid_request',message:'Invalid request.'}}};
+ const status=rawRequestStatus(JSON.stringify(req));
+ if(status===422)return wireError(422,'invalid_json','Invalid JSON fields.');
+ if(status===400)return wireError(400,'invalid_request','Invalid request.');
  if(!record||record.deleted||record.key!==req.key||record.kind!==(req.resource==='profiles'?'profile':'preferences'))return {http:404,body:{error:{code:'not_found',message:'Resource not found.'}}};
  if(record.revision!==req.base_revision||!sensitive(record.metadata))return {http:409,body:{error:{code:'conflict',message:'Request conflicts with current state.'}}};
  const result=sanitize(record,{confirmed:req.confirmed,base_revision:req.base_revision});
@@ -228,3 +276,19 @@ const exported={format_version:2,library:[project(oldRecord)]};
 assert(marker(exported.library[0]));assert(!JSON.stringify(exported).includes('synthetic'));
 assert(sensitive(oldRecord.metadata));
 console.log('Proposal 4 malformed containers, strict confirmation and quarantine wire/projection checks passed');
+
+for(const c of read('tests/fixtures/taste-sanitize-wire-cases.json')){
+ if(c.status===200)continue;
+ // Raw lexical and duplicate-member cases must be checked before object conversion.
+ const status=rawRequestStatus(c.raw);
+ assert.equal(status,c.status,c.name);
+}
+for(const bad of [{...req,confirmed:'false'},{...req,confirmed:undefined},{...req,base_revision:'7'},{...req,metadata:{}}]){
+ assert.deepEqual(sanitizeWire(oldRecord,bad),wireError(422,'invalid_json','Invalid JSON fields.'));
+}
+for(const bad of [{...req,resource:'songs'},{...req,key:'playlist:one'},{...req,resource:'profiles',key:'active'}]){
+ assert.deepEqual(sanitizeWire(oldRecord,bad),wireError(400,'invalid_request','Invalid request.'));
+}
+assert.equal(sanitizeWire({...oldRecord,deleted:true},req).http,404);
+assert.equal(sanitizeWire({...oldRecord,kind:'playlist'},req).http,404);
+console.log('Proposal 4.1 exact wire bounds and rejection matrix passed');

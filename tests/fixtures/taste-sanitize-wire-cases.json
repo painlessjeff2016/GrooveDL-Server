@@ -1,0 +1,137 @@
+[
+  {
+    "name": "revision 1",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":1,\"confirmed\":true}",
+    "status": 200
+  },
+  {
+    "name": "revision 7",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true}",
+    "status": 200
+  },
+  {
+    "name": "revision 9223372036854775807",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":9223372036854775807,\"confirmed\":true}",
+    "status": 200
+  },
+  {
+    "name": "invalid revision 9223372036854775808",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":9223372036854775808,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision 9223372036854776000",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":9223372036854776000,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision 0",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":0,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision -1",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":-1,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision 1.0",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":1.0,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision 1e0",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":1e0,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision \"7\"",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":\"7\",\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision true",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":true,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "invalid revision null",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":null,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "wrong resource",
+    "raw": "{\"resource\":\"songs\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true}",
+    "status": 400
+  },
+  {
+    "name": "wrong key",
+    "raw": "{\"resource\":\"library\",\"key\":\"playlist:one\",\"base_revision\":7,\"confirmed\":true}",
+    "status": 400
+  },
+  {
+    "name": "selection",
+    "raw": "{\"resource\":\"profiles\",\"key\":\"active\",\"base_revision\":7,\"confirmed\":true}",
+    "status": 400
+  },
+  {
+    "name": "bad key grammar",
+    "raw": "{\"resource\":\"profiles\",\"key\":\"bad key\",\"base_revision\":7,\"confirmed\":true}",
+    "status": 400
+  },
+  {
+    "name": "false confirmation",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":false}",
+    "status": 422
+  },
+  {
+    "name": "string confirmation",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":\"false\"}",
+    "status": 422
+  },
+  {
+    "name": "missing confirmation",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7}",
+    "status": 422
+  },
+  {
+    "name": "extra member",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true,\"extra\":1}",
+    "status": 422
+  },
+  {
+    "name": "duplicate same revision",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true,\"base_revision\":7}",
+    "status": 422
+  },
+  {
+    "name": "duplicate different revision",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true,\"base_revision\":8}",
+    "status": 422
+  },
+  {
+    "name": "escaped duplicate",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true,\"base_\\u0072evision\":7}",
+    "status": 422
+  },
+  {
+    "name": "duplicate confirmation",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true,\"confirmed\":true}",
+    "status": 422
+  },
+  {
+    "name": "malformed syntax",
+    "raw": "{\"resource\":\"library\",\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true",
+    "status": 422
+  },
+  {
+    "name": "not object",
+    "raw": "[]",
+    "status": 422
+  },
+  {
+    "name": "resource wrong type",
+    "raw": "{\"resource\":1,\"key\":\"settings\",\"base_revision\":7,\"confirmed\":true}",
+    "status": 422
+  }
+]
