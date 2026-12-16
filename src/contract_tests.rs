@@ -496,3 +496,90 @@ async fn exact_opaque_objects_and_new_authoring_validation(){
  let raw:String=sqlx::query_scalar("SELECT metadata FROM library WHERE user_id='contract' AND library_key='settings'").fetch_one(&db).await.unwrap();
  let clean=crate::exact_json::parse(&raw).unwrap();assert!(crate::taste::equal(&clean["opaque"],&fixture));assert!(!crate::taste::sensitive(&clean));
 }
+
+#[tokio::test]
+async fn quarantine_all_kinds_cookie_isolation_and_selection_rollback(){
+ use crate::dataset::{Dataset,DEPLOYMENT,GENERATION,ACCOUNT};
+ let db=fixture_db().await;
+ let id=Dataset::fresh();
+ let app=crate::dataset::protect(crate::dataset::sync_routes().merge(crate::taste_sanitize::routes()).merge(crate::backups::routes()),db.clone(),id.clone()).with_state(db.clone());
+ for (user,token) in [("contract","cookie-contract"),("other","cookie-other")]{
+  sqlx::query("INSERT INTO devices(id,user_id,name,token_hash,session_kind) VALUES(?,?,'Browser',?,'browser')").bind(token).bind(user).bind(hex::encode(Sha256::digest(token.as_bytes()))).execute(&db).await.unwrap();
+ }
+ async fn request(app:&Router,id:&Dataset,method:&str,path:&str,owner:Option<&str>,cookie:&str,web:bool,body:Value)->(StatusCode,Value){
+  let mut b=Request::builder().method(method).uri(path).header("cookie",format!("groovedl_session={cookie}")).header("content-type","application/json").header(DEPLOYMENT,id.deployment_id.as_str()).header(GENERATION,id.generation.as_str());
+  if web{b=b.header("x-groovedl-web","1");}if let Some(owner)=owner{b=b.header(ACCOUNT,owner);}
+  let r=app.clone().oneshot(b.body(Body::from(body.to_string())).unwrap()).await.unwrap();let status=r.status();
+  assert_eq!(r.headers()[DEPLOYMENT].to_str().unwrap(),id.deployment_id);assert_eq!(r.headers()[GENERATION].to_str().unwrap(),id.generation);assert_eq!(r.headers()["cache-control"],"no-store");
+  let bytes=to_bytes(r.into_body(),20*1024*1024).await.unwrap();let raw=std::str::from_utf8(&bytes).unwrap();assert!(!raw.contains("SYNTHETIC_PRIVATE"));
+  (status,crate::exact_json::parse(raw).unwrap())
+ }
+ let kinds=[
+ ("favourites","favourite_changes","favourite_key","track:a","track",json!({"title":"A"})),
+ ("favourites","favourite_changes","favourite_key","artist:a","artist",json!({"title":"A"})),
+ ("favourites","favourite_changes","favourite_key","album:a","album",json!({"title":"A"})),
+ ("profiles","profile_changes","profile_key","profile:a","profile",json!({"schema_version":1,"name":"A","artist_rules":[],"genre_rules":[]})),
+ ("profiles","profile_changes","profile_key","active","selection",json!({"profile_key":"profile:clean"})),
+ ("library","library_changes","library_key","playlist:a","playlist",json!({"name":"A","tracks":[]})),
+ ("library","library_changes","library_key","settings","preferences",json!({"schema_version":1,"quality_intent":"standard"})),
+ ("songs","song_changes","song_key","youtube:AAAAAAAAAAA","track",json!({"title":"A","youtube_id":"AAAAAAAAAAA"}))
+ ];
+ let mut revisions=Vec::new();
+ for (table,journal,column,key,kind,md) in &kinds{
+  let mut raw=md.clone();raw["extension"]=json!([{"ACCOUNT_Token":"SYNTHETIC_PRIVATE"}]);
+  let raw=raw.to_string();
+  let rev=sqlx::query(&format!("INSERT INTO {journal}(user_id,{column},kind,metadata,deleted) VALUES(?,?,?,?,0)")).bind("contract").bind(key).bind(kind).bind(&raw).execute(&db).await.unwrap().last_insert_rowid();
+  sqlx::query(&format!("INSERT INTO {table}(user_id,{column},kind,metadata,deleted,revision) VALUES(?,?,?,?,0,?)")).bind("contract").bind(key).bind(kind).bind(&raw).bind(rev).execute(&db).await.unwrap();
+  revisions.push(rev);
+ }
+ let own=Some("contract");let cookie="cookie-contract";let exp="/api/v1/export";let san="/api/v1/taste/sanitize";
+ for (method,path,body) in [("GET",exp,Value::Null),("POST",san,json!({"resource":"library","key":"settings","base_revision":revisions[6],"confirmed":true}))]{
+  assert_eq!(request(&app,&id,method,path,own,cookie,false,body.clone()).await.0,401);
+  assert_eq!(request(&app,&id,method,path,None,cookie,true,body.clone()).await.0,409);
+  assert_eq!(request(&app,&id,method,path,own,"cookie-other",true,body).await.0,409);
+ }
+ let (_,export)=request(&app,&id,"GET",exp,own,cookie,true,Value::Null).await;
+ for (i,(table,_,_,key,kind,md)) in kinds.iter().enumerate(){
+  let expected=json!({"key":key,"kind":kind,"revision":revisions[i],"deleted":false,"metadata":null,"quarantined":true});
+  assert!(export[*table].as_array().unwrap().contains(&expected));
+  let path=format!("/api/v1/{table}/changes?after={}",revisions[i]-1);
+  let (_,page)=request(&app,&id,"GET",&path,own,cookie,true,Value::Null).await;assert_eq!(page["changes"][0],expected);
+  let path=format!("/api/v1/{table}?after={}",revisions[i]-1);
+  let (_,page)=request(&app,&id,"GET",&path,own,cookie,true,Value::Null).await;
+  if *kind=="selection"{assert_eq!(page["selection"],expected);}else{assert!(page["items"].as_array().unwrap().contains(&expected));}
+  let path=format!("/api/v1/{table}/sync");
+  let (_,conflict)=request(&app,&id,"POST",&path,own,cookie,true,json!({"changes":[{"key":key,"kind":kind,"base_revision":0,"deleted":false,"metadata":md}]})).await;
+  assert_eq!(conflict["results"][0]["current"],expected);
+  assert_eq!(request(&app,&id,"POST",&path,own,cookie,true,json!({"changes":[{"key":key,"kind":kind,"base_revision":revisions[i],"deleted":false,"metadata":md}]})).await.0,400);
+ }
+ let (_,other)=request(&app,&id,"GET",exp,Some("other"),"cookie-other",true,Value::Null).await;
+ for table in ["favourites","profiles","library","songs"]{assert_eq!(other[table],json!([]));}
+ // A quarantined selection must not be implicitly cleared by deleting its clean target.
+ let clean=json!({"schema_version":1,"name":"Clean","artist_rules":[],"genre_rules":[]});
+ let (_,created)=request(&app,&id,"POST","/api/v1/profiles/sync",own,cookie,true,json!({"changes":[{"key":"profile:clean","kind":"profile","base_revision":0,"deleted":false,"metadata":clean}]})).await;
+ let rev=created["results"][0]["revision"].as_i64().unwrap();
+ let before:i64=sqlx::query_scalar("SELECT count(*) FROM profile_changes").fetch_one(&db).await.unwrap();
+ assert_eq!(request(&app,&id,"POST","/api/v1/profiles/sync",own,cookie,true,json!({"changes":[{"key":"profile:clean","kind":"profile","base_revision":rev,"deleted":true,"metadata":{}}]})).await.0,400);
+ let after:i64=sqlx::query_scalar("SELECT count(*) FROM profile_changes").fetch_one(&db).await.unwrap();assert_eq!(before,after);
+ let deleted:bool=sqlx::query_scalar("SELECT deleted FROM profiles WHERE user_id='contract' AND profile_key='profile:clean'").fetch_one(&db).await.unwrap();assert!(!deleted);
+ let req=json!({"resource":"library","key":"settings","base_revision":revisions[6],"confirmed":true});
+ assert_eq!(request(&app,&id,"POST",san,own,cookie,true,req).await.0,200);
+ let (_,page)=request(&app,&id,"GET",exp,own,cookie,true,Value::Null).await;assert!(page["library"].as_array().unwrap().iter().any(|x|x["key"]=="settings"&&x["metadata"]["quality_intent"]=="standard"));
+}
+
+#[tokio::test]
+async fn legacy_conversion_stale_revision_does_not_rebase(){
+ let db=fixture_db().await;let app=crate::library::routes().with_state(db.clone());
+ let raw=r#"{"quality":"lossless","extension":{"n":9007199254740993}}"#;
+ let rev=sqlx::query("INSERT INTO library_changes(user_id,library_key,kind,metadata,deleted) VALUES('contract','settings','preferences',?,0)").bind(raw).execute(&db).await.unwrap().last_insert_rowid();
+ sqlx::query("INSERT INTO library(user_id,library_key,kind,metadata,deleted,revision) VALUES('contract','settings','preferences',?,0,?)").bind(raw).bind(rev).execute(&db).await.unwrap();
+ let mut old=crate::exact_json::parse(raw).unwrap();let mut converted=old.clone();converted["schema_version"]=json!(1);
+ old["quality"]=json!("stereo");
+ let path="/api/v1/library/sync";
+ let (_,r)=call(&app,"POST",path,json!({"changes":[{"key":"settings","kind":"preferences","base_revision":rev,"deleted":false,"metadata":old}]})).await;
+ let latest=r["results"][0]["revision"].as_i64().unwrap();
+ let (_,r)=call(&app,"POST",path,json!({"changes":[{"key":"settings","kind":"preferences","base_revision":rev,"deleted":false,"metadata":converted,"convert_legacy":true}]})).await;
+ assert_eq!(r["results"][0]["status"],"conflict");assert_eq!(r["results"][0]["current"]["revision"],latest);assert_eq!(r["results"][0]["current"]["metadata"]["quality"],"stereo");
+ assert_eq!(call(&app,"POST",path,json!({"changes":[{"key":"settings","kind":"preferences","base_revision":latest,"deleted":false,"metadata":converted,"convert_legacy":true}]})).await.0,400);
+ let n:i64=sqlx::query_scalar("SELECT count(*) FROM library_changes").fetch_one(&db).await.unwrap();assert_eq!(n,2);
+}

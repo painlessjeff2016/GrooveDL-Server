@@ -88,3 +88,20 @@ console.log('Browser draft isolation, reset freeze and 401 preservation passed')
  assert.equal(vm.runInContext('stringifyExact(parseExact('+JSON.stringify(exactFixture)+'))',exactCtx),exactFixture);
  assert.equal(vm.runInContext('equalExact(parseExact('+JSON.stringify(exactFixture)+').extension,parseExact("9007199254740993"))',exactCtx),false);
  console.log('Shared exact metadata collision fixture passed');
+
+ // Exercise the real portableWrite loop, not only its merge helper.
+ const writer=source.slice(source.indexOf('async function portableWrite('),source.indexOf('async function profileWrite('));
+ const writeCtx=vm.createContext({});vm.runInContext(exactSource+'\nfunction quarantined(r){return r.quarantined===true||r.metadata===null;} function recoveryContext(){return {epoch:0};} function assertRecoveryContext(){}'+writer,writeCtx);
+ const baseRecord={revision:1,metadata:{schema_version:1,provider_preference:'automatic',quality_intent:'standard'}};
+ const local={key:'settings',kind:'preferences',base_revision:1,deleted:false,metadata:{...baseRecord.metadata,quality_intent:'lossless_preferred'}};
+ writeCtx.original=baseRecord;writeCtx.local=local;
+ let writes=[];
+ const remote={revision:2,metadata:{...baseRecord.metadata,provider_preference:'tido'}};
+ writeCtx.api=async(path,method,body)=>{writes.push(JSON.parse(JSON.stringify(body)));return {results:[writes.length===1?{status:'conflict',current:remote}:{status:'applied',revision:3}]};};
+ await vm.runInContext('portableWrite("library",local,original)',writeCtx);
+ assert.equal(writes.length,2);assert.equal(writes[1].changes[0].base_revision,2);assert.equal(writes[1].changes[0].metadata.provider_preference,'tido');assert.equal(writes[1].changes[0].metadata.quality_intent,'lossless_preferred');
+ for(const current of [{revision:2,metadata:{...baseRecord.metadata,quality_intent:'data_saver'}},{revision:2,deleted:true,metadata:{}},{revision:2,quarantined:true,metadata:null}]){
+  writes=[];writeCtx.api=async(path,method,body)=>{writes.push(body);return {results:[{status:'conflict',current}]};};
+  await assert.rejects(vm.runInContext('portableWrite("library",local,original)',writeCtx),/Conflicting fields|Draft retained/);assert.equal(writes.length,1);assert.equal(local.base_revision,1);
+ }
+ console.log('Actual portableWrite retry, overlap, tombstone and quarantine stops verified');
