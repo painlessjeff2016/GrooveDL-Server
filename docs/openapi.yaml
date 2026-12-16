@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GrooveDL mobile synchronization API (draft)",
-    "version": "0.4.4-draft",
-    "description": "Implemented draft synchronization and taste metadata API in server 0.8.8-alpha.5. Not approved for live sync. See SYNC_PROTOCOL.md and TASTE_PREFERENCES.md."
+    "version": "0.4.5-draft",
+    "description": "Draft sync, taste and authentication API in server 0.8.9-alpha.6; live sync not approved. See SYNC_PROTOCOL.md, TASTE_PREFERENCES.md and AUTH_SECURITY.md."
   },
   "servers": [
     {
@@ -5872,59 +5872,154 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "token",
-                    "device_id",
-                    "user_id"
-                  ],
-                  "properties": {
-                    "token": {
-                      "type": "string"
-                    },
-                    "device_id": {
-                      "type": "string"
-                    },
-                    "user_id": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/AuthIssuance"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError400"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
-          },
-          "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
-          },
-          "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
-          },
-          "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError413"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError415"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError422"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "300"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError429"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
         },
         "security": [],
@@ -5933,37 +6028,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "username",
-                  "password",
-                  "device"
-                ],
-                "properties": {
-                  "username": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9_-]{3,64}$"
-                  },
-                  "password": {
-                    "type": "string",
-                    "writeOnly": true,
-                    "description": "12–256 UTF-8 bytes"
-                  },
-                  "device": {
-                    "type": "string",
-                    "description": "Nonblank, at most 128 UTF-8 bytes"
-                  },
-                  "invitation": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  }
-                }
+                "$ref": "#/components/schemas/AuthLogin"
               }
             }
           }
-        }
+        },
+        "description": "Credential issuance: no prior bearer or session cookie. Strict JSON object, 2 MiB limit; see AUTH_SECURITY.md for precedence and byte limits."
       }
     },
     "/api/v1/register": {
@@ -5971,59 +6041,190 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "token",
-                    "device_id",
-                    "user_id"
-                  ],
-                  "properties": {
-                    "token": {
-                      "type": "string"
-                    },
-                    "device_id": {
-                      "type": "string"
-                    },
-                    "user_id": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/AuthRegistrationIssuance"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError400"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
-          },
-          "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError403"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError409"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError413"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError415"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError422"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "300"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError429"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
         },
         "security": [],
@@ -6032,35 +6233,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "username",
-                  "password",
-                  "device",
-                  "invitation"
-                ],
-                "properties": {
-                  "username": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9_-]{3,64}$"
-                  },
-                  "password": {
-                    "type": "string",
-                    "writeOnly": true,
-                    "description": "12–256 UTF-8 bytes"
-                  },
-                  "device": {
-                    "type": "string",
-                    "description": "Nonblank, at most 128 UTF-8 bytes"
-                  },
-                  "invitation": {
-                    "type": "string"
-                  }
-                }
+                "$ref": "#/components/schemas/AuthRegister"
               }
             }
           }
-        }
+        },
+        "description": "Credential issuance: no prior bearer or session cookie. Strict JSON object, 2 MiB limit; see AUTH_SECURITY.md for precedence and byte limits."
       }
     },
     "/api/v1/me": {
@@ -6068,68 +6246,60 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "id",
-                    "username",
-                    "role",
-                    "device_id"
-                  ],
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "username": {
-                      "type": "string"
-                    },
-                    "role": {
-                      "enum": [
-                        "admin",
-                        "user"
-                      ]
-                    },
-                    "device_id": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/AuthMe"
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
-          },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
-          },
-          "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
-          },
-          "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
-          },
-          "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
-          },
-          "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
-          },
-          "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
-          },
-          "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
-          },
-          "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Own-account operation; one app bearer or browser session cookie with same-origin marker, never both."
       }
     },
     "/api/v1/logout": {
@@ -6137,53 +6307,60 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "status"
-                  ],
-                  "properties": {
-                    "status": {
-                      "const": "revoked"
-                    }
-                  }
+                  "$ref": "#/components/schemas/AuthRevoked"
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid input; body is not a stable JSON error envelope."
-          },
           "401": {
-            "description": "Authentication required or invalid; body is not a stable JSON error envelope."
-          },
-          "403": {
-            "description": "Forbidden; body is not a stable JSON error envelope."
-          },
-          "404": {
-            "description": "Not found; body is not a stable JSON error envelope."
-          },
-          "409": {
-            "description": "Account conflict; body is not a stable JSON error envelope."
-          },
-          "413": {
-            "description": "Body too large; body is not a stable JSON error envelope."
-          },
-          "415": {
-            "description": "Unsupported content type; body is not a stable JSON error envelope."
-          },
-          "422": {
-            "description": "Invalid JSON field shape; body is not a stable JSON error envelope."
-          },
-          "429": {
-            "description": "Throttled; no guaranteed Retry-After; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Server error; body is not a stable JSON error envelope."
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Own-account operation; one app bearer or browser session cookie with same-origin marker, never both."
       }
     },
     "/api/v1/devices": {
@@ -6191,33 +6368,60 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Device"
-                  }
+                  "$ref": "#/components/schemas/AuthDevices"
                 }
               }
             }
           },
           "401": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "403": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "404": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "429": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "500": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Own-account operation; one app bearer or browser session cookie with same-origin marker, never both."
       }
     },
     "/api/v1/devices/{id}": {
@@ -6235,38 +6439,78 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "const": "revoked"
-                    }
-                  },
-                  "required": [
-                    "status"
-                  ]
+                  "$ref": "#/components/schemas/AuthRevoked"
                 }
               }
             }
           },
           "401": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "403": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "404": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "429": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError404"
+                }
+              }
+            }
           },
           "500": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Own-account operation; one app bearer or browser session cookie with same-origin marker, never both."
       }
     },
     "/api/v1/devices/inactive": {
@@ -6274,39 +6518,60 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "removed": {
-                      "type": "integer",
-                      "minimum": 0
-                    }
-                  },
-                  "required": [
-                    "removed"
-                  ]
+                  "$ref": "#/components/schemas/AuthRemoved"
                 }
               }
             }
           },
           "401": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "403": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "404": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "429": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "500": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Own-account operation; one app bearer or browser session cookie with same-origin marker, never both."
       }
     },
     "/api/v1/devices/revoke-others": {
@@ -6314,39 +6579,60 @@
         "responses": {
           "200": {
             "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "revoked": {
-                      "type": "integer",
-                      "minimum": 0
-                    }
-                  },
-                  "required": [
-                    "revoked"
-                  ]
+                  "$ref": "#/components/schemas/AuthRevokeOthers"
                 }
               }
             }
           },
           "401": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "403": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "404": {
-            "description": "HTTP error; body not a stable JSON envelope"
-          },
-          "429": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError401"
+                }
+              }
+            }
           },
           "500": {
-            "description": "HTTP error; body not a stable JSON envelope"
+            "description": "Static authentication error",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthError500"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Own-account operation; one app bearer or browser session cookie with same-origin marker, never both."
       }
     },
     "/api/v1/media/mappings/set": {
@@ -10636,6 +10922,12 @@
               },
               "explicit_legacy_conversion": {
                 "const": true
+              },
+              "structured_auth_errors": {
+                "const": true
+              },
+              "strict_auth_credentials": {
+                "const": true
               }
             },
             "required": [
@@ -10647,7 +10939,9 @@
               "tombstones",
               "taste_preferences_v1",
               "quarantine_projection",
-              "explicit_legacy_conversion"
+              "explicit_legacy_conversion",
+              "structured_auth_errors",
+              "strict_auth_credentials"
             ]
           },
           "blocking_issues": {
@@ -10672,7 +10966,7 @@
             ]
           },
           "structured_error_scope": {
-            "const": "sync_resources_sanitize_export"
+            "const": "sync_resources_sanitize_export_auth"
           },
           "media_identity": {
             "type": "object",
@@ -10837,6 +11131,41 @@
                 "const": true
               }
             }
+          },
+          "authentication": {
+            "type": "object",
+            "properties": {
+              "schema_version": {
+                "const": 1
+              },
+              "app_session_lifetime": {
+                "const": "until_revoked"
+              },
+              "refresh_supported": {
+                "const": false
+              },
+              "request_bytes": {
+                "const": 2097152
+              },
+              "retry_after_seconds": {
+                "const": 300
+              },
+              "expiry_timestamp_unit": {
+                "const": "unix_seconds"
+              },
+              "startup_activation_required": {
+                "const": true
+              }
+            },
+            "required": [
+              "schema_version",
+              "app_session_lifetime",
+              "refresh_supported",
+              "request_bytes",
+              "retry_after_seconds",
+              "expiry_timestamp_unit",
+              "startup_activation_required"
+            ]
           }
         },
         "required": [
@@ -10853,14 +11182,16 @@
           "media_identity",
           "listening_history",
           "dataset_identity",
-          "taste_preferences"
+          "taste_preferences",
+          "authentication"
         ]
       },
       "Device": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "name": {
             "type": "string"
@@ -10869,13 +11200,9 @@
             "type": "string"
           },
           "revoked_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "session_kind": {
@@ -10885,20 +11212,19 @@
             ]
           },
           "last_seen_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "expires_at": {
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9223372036854775807,
+                "format": "int64",
+                "x-int64": true
               },
               {
                 "type": "null"
@@ -10918,7 +11244,8 @@
           "last_seen_at",
           "expires_at",
           "expired"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SyncError": {
         "type": "object",
@@ -11622,6 +11949,551 @@
             }
           }
         }
+      },
+      "AuthLogin": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,64}$"
+          },
+          "password": {
+            "type": "string",
+            "x-utf8-min": 12,
+            "x-utf8-max": 256
+          },
+          "device": {
+            "type": "string",
+            "x-utf8-max": 128,
+            "x-rust-nonblank": true
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "device"
+        ],
+        "additionalProperties": false
+      },
+      "AuthRegister": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,64}$"
+          },
+          "password": {
+            "type": "string",
+            "x-utf8-min": 12,
+            "x-utf8-max": 256
+          },
+          "device": {
+            "type": "string",
+            "x-utf8-max": 128,
+            "x-rust-nonblank": true
+          },
+          "invitation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "device",
+          "invitation"
+        ],
+        "additionalProperties": false
+      },
+      "AuthIssuance": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "device_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Existing stable account identity; may be an opaque legacy ID."
+          },
+          "session_kind": {
+            "const": "app"
+          },
+          "expires_at": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "token",
+          "device_id",
+          "user_id",
+          "session_kind",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "AuthMe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "username": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,64}$"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "user"
+            ]
+          },
+          "device_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "role",
+          "device_id"
+        ],
+        "additionalProperties": false
+      },
+      "AuthDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session_kind": {
+            "enum": [
+              "app",
+              "browser"
+            ]
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9223372036854775807,
+                "format": "int64",
+                "x-int64": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "revoked_at",
+          "session_kind",
+          "last_seen_at",
+          "expires_at",
+          "expired"
+        ],
+        "additionalProperties": false
+      },
+      "AuthDevices": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AuthDevice"
+        }
+      },
+      "AuthRevoked": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "revoked"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "AuthRevokeOthers": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9223372036854775807,
+            "x-int64": true,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "revoked"
+        ],
+        "additionalProperties": false
+      },
+      "AuthRemoved": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9223372036854775807,
+            "x-int64": true,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "additionalProperties": false
+      },
+      "AuthWebIssuance": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Existing stable account identity; may be an opaque legacy ID."
+          }
+        },
+        "required": [
+          "device_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError400": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "invalid_request"
+              },
+              "message": {
+                "const": "Invalid request."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError401": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "unauthorized"
+              },
+              "message": {
+                "const": "Authentication required."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError403": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "forbidden"
+              },
+              "message": {
+                "const": "Access denied."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError404": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "not_found"
+              },
+              "message": {
+                "const": "Not found."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError409": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "conflict"
+              },
+              "message": {
+                "const": "Request conflict."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError413": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "body_too_large"
+              },
+              "message": {
+                "const": "Request body too large."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError415": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "unsupported_media_type"
+              },
+              "message": {
+                "const": "Unsupported media type."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError422": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "invalid_json"
+              },
+              "message": {
+                "const": "Invalid JSON fields."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError429": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "rate_limited"
+              },
+              "message": {
+                "const": "Too many requests."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthError500": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "internal_error"
+              },
+              "message": {
+                "const": "Internal server error."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AuthRegistrationIssuance": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "device_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "session_kind": {
+            "const": "app"
+          },
+          "expires_at": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "token",
+          "device_id",
+          "user_id",
+          "session_kind",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "AuthWebRegistrationIssuance": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "device_id",
+          "user_id"
+        ],
+        "additionalProperties": false
       }
     }
   }

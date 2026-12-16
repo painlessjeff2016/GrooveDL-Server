@@ -139,3 +139,6 @@ console.log('Reference auth attempt, identity, storage, stale 401, logout and de
  assert(!v.unauthorized(stale));assert(!v.recoverStorage());assert.equal(v.active.device,'new');
  assert.equal(v.revoke.length,0);
  console.log('Failed activation/logout, durable-disable recovery, restart and stale completion checks passed');
+
+for(const c of f.legacy_issuance)assert.equal(valid(c.schema,c.body),c.valid,c.schema);
+console.log('Legacy login identity and newly generated registration identity schema cases passed');

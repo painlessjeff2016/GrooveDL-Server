@@ -1,5 +1,5 @@
 {
-  "contract_version": "0.4.4-draft",
+  "contract_version": "0.4.5-draft",
   "api_version": 1,
   "mobile_sync_ready": false,
   "resources": {
@@ -55,7 +55,9 @@
     "tombstones": true,
     "taste_preferences_v1": true,
     "quarantine_projection": true,
-    "explicit_legacy_conversion": true
+    "explicit_legacy_conversion": true,
+    "structured_auth_errors": true,
+    "strict_auth_credentials": true
   },
   "blocking_issues": [
     1,
@@ -67,7 +69,7 @@
   ],
   "cursor_retention": "no_automatic_expiry",
   "response_byte_limit": 20971520,
-  "structured_error_scope": "sync_resources_sanitize_export",
+  "structured_error_scope": "sync_resources_sanitize_export_auth",
   "media_identity": {
     "schema_version": 1,
     "mapping_states": [
@@ -113,5 +115,14 @@
     "quarantine_marker": true,
     "account_assertion_required": true
   },
-  "server_version": "0.8.8-alpha.5"
+  "authentication": {
+    "schema_version": 1,
+    "app_session_lifetime": "until_revoked",
+    "refresh_supported": false,
+    "request_bytes": 2097152,
+    "retry_after_seconds": 300,
+    "expiry_timestamp_unit": "unix_seconds",
+    "startup_activation_required": true
+  },
+  "server_version": "0.8.9-alpha.6"
 }

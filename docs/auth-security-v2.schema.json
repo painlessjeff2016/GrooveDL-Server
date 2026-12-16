@@ -69,7 +69,8 @@
         },
         "user_id": {
           "type": "string",
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          "minLength": 1,
+          "description": "Existing stable account identity; may be an opaque legacy ID."
         },
         "session_kind": {
           "const": "app"
@@ -202,7 +203,7 @@
         "revoked": {
           "type": "integer",
           "minimum": 0,
-              "maximum": 9223372036854775807,
+          "maximum": 9223372036854775807,
           "x-int64": true,
           "format": "int64"
         }
@@ -218,7 +219,7 @@
         "removed": {
           "type": "integer",
           "minimum": 0,
-              "maximum": 9223372036854775807,
+          "maximum": 9223372036854775807,
           "x-int64": true,
           "format": "int64"
         }
@@ -237,7 +238,8 @@
         },
         "user_id": {
           "type": "string",
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          "minLength": 1,
+          "description": "Existing stable account identity; may be an opaque legacy ID."
         }
       },
       "required": [
@@ -493,6 +495,55 @@
       },
       "required": [
         "error"
+      ],
+      "additionalProperties": false
+    },
+    "RegistrationIssuance": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "device_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "user_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "session_kind": {
+          "const": "app"
+        },
+        "expires_at": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "token",
+        "device_id",
+        "user_id",
+        "session_kind",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "WebRegistrationIssuance": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "user_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "device_id",
+        "user_id"
       ],
       "additionalProperties": false
     }

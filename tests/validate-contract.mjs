@@ -91,12 +91,14 @@ for(const [title,valid] of [['\u0085',false],['\uFEFF',true]])push(lib,{...m,kin
 if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  const captures=fs.readFileSync(process.env.GROOVEDL_CONTRACT_CAPTURE,'utf8').trim().split('\n').map(JSON.parse);
  assert(captures.length>0);
- const covered=new Set(), errorCovered=new Set(), guardCovered=new Map();
+ const covered=new Set(), errorCovered=new Set(), guardCovered=new Map(), authCovered=new Set();
+ const authEndpoints=read('tests/fixtures/auth-security-v2.json').endpoints;
  for(const c of captures){
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
   const isSync=[fav,prof,lib,song,'/api/v1/media/mappings','/api/v1/history','/api/v1/taste/sanitize','/api/v1/export'].some(p=>path===p||path.startsWith(p+'/'));
-  if(c.status!==200&&!isSync)continue; // Auth errors deliberately outside structured scope.
+  const authEndpoint=authEndpoints.find(e=>e.path===path&&e.method===c.method);
+  if(c.status!==200&&!isSync&&!authEndpoint)continue;
   const response=spec.paths[path][c.method.toLowerCase()].responses[String(c.status)];
   assert(response?.content?.['application/json']?.schema,'Missing response schema: '+c.method+' '+path+' '+c.status);
   assert.match(c.content_type||'',/^application\/json(?:;|$)/i);
@@ -106,6 +108,7 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
    assert.equal(c.headers['Cache-Control'],'no-store');
    const key=c.method+' '+path;if(!guardCovered.has(key))guardCovered.set(key,new Set());guardCovered.get(key).add(c.status);
   }
+  if(c.auth_capture&&authEndpoint){assert.equal(c.headers['Cache-Control'],'no-store');check(response.headers['Cache-Control'].schema,c.headers['Cache-Control']);if(c.status===429){assert.equal(c.headers['Retry-After'],'300');check(response.headers['Retry-After'].schema,c.headers['Retry-After']);}else assert(!Object.hasOwn(c.headers,'Retry-After'));authCovered.add(c.method+' '+path+' '+c.status);const body=losslessParse(c.raw);if(path==='/api/v1/devices'&&c.status===200)for(const d of body){if(d.expires_at!==null)exactInt(d.expires_at);}if(c.status===200&&path.endsWith('/revoke-others'))exactInt(body.revoked);if(c.status===200&&path.endsWith('/inactive'))exactInt(body.removed);}
   exactWire(losslessParse(c.raw));
   check(response.content['application/json'].schema,JSON.parse(c.raw));
   if(c.status===200)covered.add(c.method+' '+path);
@@ -128,6 +131,8 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  const guardPaths=Object.entries(spec.paths).filter(([p])=>/^\/api\/v1\/(favourites|profiles|library|songs|media\/mappings|history)(\/|$)/.test(p));
  for(const [p,ops] of guardPaths)for(const method of Object.keys(ops)){const key=method.toUpperCase()+' '+p;const statuses=guardCovered.get(key);assert(statuses,key);for(const code of [200,401,409])assert(statuses.has(code),key+' '+code);assert(statuses.has(400)||statuses.has(422),key+' handler error');}
  for(const [key,codes] of [['POST /api/v1/taste/sanitize',[200,400,401,404,409,413,415,422,500]],['GET /api/v1/export',[200,401,409]]]){const statuses=guardCovered.get(key);assert(statuses,key);for(const code of codes)assert(statuses.has(code),key+' '+code);}
+ for(const e of authEndpoints)for(const code of [200,...e.errors.filter(x=>x!==500)])assert(authCovered.has(e.method+' '+e.path+' '+code),'Missing actual auth capture: '+e.method+' '+e.path+' '+code);
+ console.log('Auth HTTP response/header captures: '+authCovered.size+' route/status combinations');
  console.log('Production guard header validation: '+guardCovered.size+' routes');
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');
 }
