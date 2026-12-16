@@ -7,7 +7,7 @@ Server 0.8.8-alpha.5 / draft contract 0.4.4. Android baseline c010628. Live sync
 | #3 | Initial history journal, deduplication, deletion, export and contract tests committed; Android v2 qualification independently verified; alpha.2 independently accepted; client migration/outbox pending | 0.8.6 |
 | #4 | Restore and alpha.3 browser races independently verified; client reconciliation and overall approval pending | 0.8.7 |
 | #5 | Proposal 4.1 independently accepted; Rust foundation and server route integration staged; dashboard quarantine and portable editors staged; lossless browser transport, reconciliation and explicit legacy conversion staged; OpenAPI/discovery and initial production-route tests committed; alpha.5 correction set independently accepted, 40 Rust tests and CI green; final isolation/conversion/browser regression additions pending CI and review; deployment gated | 0.8.8 |
-| #6 | Open, mobile auth/security | 0.8.9 |
+| #6 | Authentication/security proposal 1 awaiting independent Android agreement; no runtime changes | 0.8.9 |
 No issue is closed merely by documenting it. Update this file and issue comments with commit, acceptance tests and deployment evidence. Android may prepare isolated test adapters against fixtures, not upload live data. No production exposure authorized.
 
 Hardening.4: no production sync logic changes. Sync response cap and structured resource errors implemented and independently verified in hardening.3; automated error schema coverage now added. Auth errors/lifecycle, client crash recovery and other integration gates remain open.
