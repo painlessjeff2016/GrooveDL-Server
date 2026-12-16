@@ -397,7 +397,10 @@ mod tests {
                 sqlx::query("INSERT INTO invitations(token_hash,created_by,expires_at) VALUES(?,'inviter',unixepoch()+86400)").bind(digest("synthetic")).execute(&db).await.unwrap();
                 if c["collision"]==true{seed_account(&db,"existing","Example","synthetic-existing-password").await;}
             }
-            if c["throttled"]==true{sqlx::query("INSERT INTO auth_limits(scope,attempts,expires_at) VALUES('login:user:example',5,unixepoch()+300)").execute(&db).await.unwrap();}
+            if c["throttled"]==true{
+                let (scope,limit)=if endpoint=="register"{("register:global",20_i64)}else{("login:user:example",5_i64)};
+                sqlx::query("INSERT INTO auth_limits(scope,attempts,expires_at) VALUES(?,?,unixepoch()+300)").bind(scope).bind(limit).execute(&db).await.unwrap();
+            }
             let mut h=fields(&c["headers"]);if let Some(ct)=c["content_type"].as_str(){h.push(("content-type".into(),ct.into()));}
             let app=routes().with_state(db.clone());let path=format!("/api/v1/{endpoint}");
             let body=if let Some(n)=c["repeat"].as_u64(){"x".repeat(n as usize)}else{raw.into()};

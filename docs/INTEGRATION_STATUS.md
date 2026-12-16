@@ -11,3 +11,5 @@ Server 0.8.9-alpha.6 / draft contract 0.4.5. Android baseline c010628. Live sync
 No issue is closed merely by documenting it. Update this file and issue comments with commit, acceptance tests and deployment evidence. Android may prepare isolated test adapters against fixtures, not upload live data. No production exposure authorized.
 
 Hardening.4: no production sync logic changes. Sync response cap and structured resource errors implemented and independently verified in hardening.3; automated error schema coverage now added. Auth errors/lifecycle, client crash recovery and other integration gates remain open.
+
+Alpha.6 review 464892d: 45 Rust tests and opaque-ID correction verified; four overflow fixtures and three registration capture gaps corrected in follow-up. Exact-commit schema, Rust capture and Docker CI plus independent review remain required.

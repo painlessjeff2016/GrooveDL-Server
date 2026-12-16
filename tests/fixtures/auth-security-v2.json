@@ -367,6 +367,29 @@
       "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\"}",
       "content_type": "Application/JSON; charset=utf-8",
       "status": 200
+    },
+    {
+      "name": "register semantic invalid device",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"\",\"invitation\":\"synthetic\"}",
+      "content_type": "application/json",
+      "status": 400
+    },
+    {
+      "name": "register oversize before syntax",
+      "endpoint": "register",
+      "raw": "",
+      "repeat": 2097153,
+      "content_type": "application/json",
+      "status": 413
+    },
+    {
+      "name": "register quota before invitation",
+      "endpoint": "register",
+      "raw": "{\"username\":\"Example\",\"password\":\"  secret Ω password  \",\"device\":\"Phone\",\"invitation\":\"synthetic\"}",
+      "content_type": "application/json",
+      "throttled": true,
+      "status": 429
     }
   ],
   "header_cases": [
@@ -1525,7 +1548,7 @@
     },
     {
       "schema": "Device",
-      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775807}",
+      "raw": "{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854776000}",
       "valid": false
     },
     {
@@ -1645,7 +1668,7 @@
     },
     {
       "schema": "RevokeOthers",
-      "raw": "{\"revoked\":9223372036854775807}",
+      "raw": "{\"revoked\":9223372036854776000}",
       "valid": false
     },
     {
@@ -1765,7 +1788,7 @@
     },
     {
       "schema": "Removed",
-      "raw": "{\"removed\":9223372036854775807}",
+      "raw": "{\"removed\":9223372036854776000}",
       "valid": false
     },
     {
@@ -1885,7 +1908,7 @@
     },
     {
       "schema": "Devices",
-      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854775807}]",
+      "raw": "[{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expires_at\":null,\"expired\":false},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"name\":\"Phone\",\"created_at\":\"2026-12-16 00:00:00\",\"revoked_at\":null,\"session_kind\":\"app\",\"last_seen_at\":null,\"expired\":false,\"expires_at\":9223372036854776000}]",
       "valid": false
     },
     {
