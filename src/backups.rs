@@ -8,7 +8,7 @@ async fn records(conn:&mut SqliteConnection,user:&str,sql:&str)->Result<Vec<Valu
     let rows=sqlx::query_as::<_,(String,String,String,i64)>(sql).bind(user).fetch_all(conn).await.map_err(internal)?;
     rows.into_iter().map(|(key,kind,metadata,revision)|{
         let metadata:Value=serde_json::from_str(&metadata).map_err(internal)?;
-        Ok(json!({"key":key,"kind":kind,"metadata":metadata,"revision":revision}))
+        Ok(crate::taste::project(key,kind,revision,false,metadata))
     }).collect()
 }
 async fn export(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Response,StatusCode>{
@@ -22,12 +22,13 @@ async fn export(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Response,
     let media_mappings:Vec<Value>=mapping_rows.into_iter().map(|(source,target,revision)|json!({"source":{"provider":"youtube","kind":"track","id":source},"target":{"provider":"tido","kind":"track","id":target},"state":"user_confirmed","revision":revision})).collect();
     let history_rows=sqlx::query_as::<_,(i64,String)>("SELECT revision,event_json FROM listening_events WHERE user_id=? AND event_json IS NOT NULL ORDER BY revision").bind(&user).fetch_all(&mut *tx).await.map_err(internal)?;
     let listening_history=history_rows.into_iter().map(|(revision,raw)|serde_json::from_str::<Value>(&raw).map(|event|json!({"revision":revision,"event":event}))).collect::<Result<Vec<_>,_>>().map_err(internal)?;
+    if media_mappings.iter().chain(listening_history.iter()).any(crate::taste::sensitive){return Err(StatusCode::INTERNAL_SERVER_ERROR);}
     let exported_at:String=sqlx::query_scalar("SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now')").fetch_one(&mut *tx).await.map_err(internal)?;
     tx.commit().await.map_err(internal)?;
-    let body=serde_json::to_vec_pretty(&json!({"format":"groovedl-personal-export","format_version":1,"exported_at":exported_at,"favourites":favourites,"profiles":profiles,"library":library,"songs":songs,"media_mappings":media_mappings,"listening_history":listening_history})).map_err(internal)?;
+    let body=serde_json::to_vec_pretty(&json!({"format":"groovedl-personal-export","format_version":2,"exported_at":exported_at,"favourites":favourites,"profiles":profiles,"library":library,"songs":songs,"media_mappings":media_mappings,"listening_history":listening_history})).map_err(internal)?;
     Ok(([(header::CONTENT_TYPE,"application/json"),(header::CONTENT_DISPOSITION,"attachment; filename=groovedl-library.json"),(header::CACHE_CONTROL,"no-store"),(header::X_CONTENT_TYPE_OPTIONS,"nosniff")],body).into_response())
 }
-pub fn routes()->Router<SqlitePool>{Router::new().route("/api/v1/export",get(export))}
+pub fn routes()->Router<SqlitePool>{Router::new().route("/api/v1/export",get(export)).layer(axum::middleware::from_fn(crate::sync_response::errors))}
 #[cfg(test)]
 mod tests{
     use super::*;

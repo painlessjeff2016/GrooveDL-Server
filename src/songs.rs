@@ -15,13 +15,16 @@ struct Push { changes:Vec<Mutation> }
 #[derive(FromRow)]
 struct Record { song_key:String,kind:String,metadata:String,deleted:bool,revision:i64 }
 #[derive(Serialize)]
-struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64 }
+struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64,#[serde(skip_serializing_if="Option::is_none")] quarantined:Option<bool> }
 impl Record {
     fn wire(self)->Result<Wire,StatusCode>{
-        Ok(Wire{key:self.song_key,kind:self.kind,metadata:serde_json::from_str(&self.metadata).map_err(internal)?,deleted:self.deleted,revision:self.revision})
+        let md:Value=serde_json::from_str(&self.metadata).map_err(internal)?;
+        let quarantined=!self.deleted&&crate::taste::sensitive(&md);
+        Ok(Wire{key:self.song_key,kind:self.kind,metadata:if self.deleted{json!({})}else if quarantined{Value::Null}else{md},deleted:self.deleted,revision:self.revision,quarantined:quarantined.then_some(true)})
     }
 }
 fn validate(m:&Mutation)->Result<(),StatusCode>{
+    if crate::taste::sensitive(&m.metadata){return Err(StatusCode::BAD_REQUEST);}
     if m.key.is_empty() || m.key.len()>256 || !m.key.bytes().all(|b|b.is_ascii_alphanumeric()||b":._-".contains(&b))
       || m.kind!="track" || !m.key.strip_prefix("youtube:").is_some_and(crate::youtube::valid_id) || m.base_revision<0 || !m.metadata.is_object() || m.metadata.to_string().len()>16384 {
         return Err(StatusCode::BAD_REQUEST);
@@ -44,8 +47,24 @@ async fn list(State(db):State<SqlitePool>,headers:HeaderMap,Query(p):Query<Pull>
     if p.after<0{return Err(StatusCode::BAD_REQUEST);}
     let q=p.q.trim();
     if q.len()>512{return Err(StatusCode::BAD_REQUEST);}
-    let rows=sqlx::query_as::<_,Record>("SELECT song_key,kind,metadata,deleted,revision FROM songs WHERE user_id=? AND deleted=0 AND revision>? AND instr(lower(metadata),lower(?))>0 ORDER BY revision LIMIT 201").bind(&user).bind(p.after).bind(q).fetch_all(&db).await.map_err(internal)?;
-    let count:i64=sqlx::query_scalar("SELECT COUNT(*) FROM songs WHERE user_id=? AND deleted=0 AND instr(lower(metadata),lower(?))>0").bind(user).bind(q).fetch_one(&db).await.map_err(internal)?;
+    let (rows,count)=if q.is_empty(){
+        let rows=sqlx::query_as::<_,Record>("SELECT song_key,kind,metadata,deleted,revision FROM songs WHERE user_id=? AND deleted=0 AND revision>? ORDER BY revision LIMIT 201").bind(&user).bind(p.after).fetch_all(&db).await.map_err(internal)?;
+        let count:i64=sqlx::query_scalar("SELECT COUNT(*) FROM songs WHERE user_id=? AND deleted=0").bind(&user).fetch_one(&db).await.map_err(internal)?;
+        (rows,count)
+    }else{
+        // No search match against hidden metadata, including keys and values. Scan bounded DB pages.
+        let mut after=0i64;let mut count=0i64;let mut rows=Vec::new();let needle=q.to_ascii_lowercase();
+        loop{
+            let page=sqlx::query_as::<_,Record>("SELECT song_key,kind,metadata,deleted,revision FROM songs WHERE user_id=? AND deleted=0 AND revision>? ORDER BY revision LIMIT 200").bind(&user).bind(after).fetch_all(&db).await.map_err(internal)?;
+            if page.is_empty(){break;}
+            for r in page{
+                after=r.revision;
+                let md:Value=serde_json::from_str(&r.metadata).map_err(internal)?;
+                if !crate::taste::sensitive(&md)&&r.metadata.to_ascii_lowercase().contains(&needle){count+=1;if r.revision>p.after&&rows.len()<201{rows.push(r);}}
+            }
+        }
+        (rows,count)
+    };
     let more=rows.len()>200;
     let items=rows.into_iter().take(200).map(Record::wire).collect::<Result<Vec<_>,_>>()?;
     let cursor=items.last().map(|c|c.revision).unwrap_or(p.after);
@@ -66,7 +85,7 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         let metadata=if m.deleted {json!({})}else{m.metadata};
         if let Some(r)=current.as_ref(){
             let old:Value=serde_json::from_str(&r.metadata).map_err(internal)?;
-            if r.kind==m.kind && r.deleted==m.deleted && old==metadata{
+            if !crate::taste::sensitive(&old) && r.kind==m.kind && r.deleted==m.deleted && crate::taste::equal(&old,&metadata){
                 results.push(json!({"key":m.key,"status":"unchanged","revision":revision}));continue;
             }
         }
@@ -74,6 +93,8 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
             let wire=current.map(Record::wire).transpose()?;
             results.push(json!({"key":m.key,"status":"conflict","current":wire}));continue;
         }
+        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|serde_json::from_str(&r.metadata)).transpose().map_err(internal)?;
+        if old.as_ref().is_some_and(crate::taste::sensitive){return Err(StatusCode::BAD_REQUEST);}
         let encoded=metadata.to_string();
         let result=sqlx::query("INSERT INTO song_changes(user_id,song_key,kind,metadata,deleted) VALUES(?,?,?,?,?)").bind(&user).bind(&m.key).bind(&m.kind).bind(&encoded).bind(m.deleted).execute(&mut *tx).await.map_err(internal)?;
         let revision=result.last_insert_rowid();

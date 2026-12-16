@@ -7,8 +7,8 @@ use std::sync::OnceLock;
 fn reserved()->&'static HashSet<String>{
  static KEYS:OnceLock<HashSet<String>>=OnceLock::new();
  KEYS.get_or_init(||{
-  let f:Value=serde_json::from_str(include_str!("../tests/fixtures/taste-preferences-v1.json")).expect("taste fixture");
-  f["reserved_keys"].as_array().expect("reserved keys").iter().map(|v|v.as_str().expect("reserved key").to_owned()).collect()
+  let keys:Vec<String>=serde_json::from_str(include_str!("../docs/portable-reserved-keys.json")).expect("reserved keys");
+  keys.into_iter().collect()
  })
 }
 fn reserved_name(s:&str)->bool{
@@ -190,5 +190,21 @@ mod tests{
   next["extension"]["n"]=json!(1);assert!(!update_preferences(&old,&next));
   let mut next=old.clone();next["quality_intent"]=json!("standard");assert!(update_preferences(&old,&next));
   next["schema_version"]=json!(2);assert!(!update_preferences(&old,&next));
+ }
+}
+
+pub fn accept_profile(old:Option<&Value>,next:&Value)->bool{accept(old,next,true)}
+pub fn accept_preferences(old:Option<&Value>,next:&Value)->bool{accept(old,next,false)}
+fn accept(old:Option<&Value>,next:&Value,profile:bool)->bool{
+ if sensitive(next){return false}
+ let author=|v:&Value|if profile{author_profile(v)}else{author_preferences(v)};
+ match old{
+ None=>if next.get("schema_version").is_none(){true}else{author(next)},
+ Some(previous) if previous.get("schema_version").is_none()=>{
+  // Legacy editing remains available. Conversion has a separate future explicit UX/API;
+  // ordinary CAS must not silently change version.
+  next.get("schema_version").is_none()
+ },
+ Some(previous)=>if profile{update_profile(previous,next)}else{update_preferences(previous,next)}
  }
 }

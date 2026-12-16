@@ -59,8 +59,8 @@ async fn guard(State(s):State<Guard>,req:Request,next:Next)->Response{
  (status,Json(json!({"error":{"code":if status==StatusCode::UNAUTHORIZED{"unauthorized"}else{"internal_error"},"message":"Synchronization authentication failed."}}))).into_response()
  },
  Ok((user,_,_,_))=>{
- if !headers.contains_key(header::AUTHORIZATION)&&!header_matches(&headers,ACCOUNT,&user){
- (StatusCode::CONFLICT,Json(json!({"error":{"code":"account_changed","message":"Browser account changed or account assertion missing. Sign in to the intended account."}}))).into_response()
+ if (matches!(req.uri().path(),"/api/v1/taste/sanitize"|"/api/v1/export")||!headers.contains_key(header::AUTHORIZATION))&&!header_matches(&headers,ACCOUNT,&user){
+ (StatusCode::CONFLICT,Json(json!({"error":{"code":"account_changed","message":"Account changed or account assertion missing. Sign in to the intended account."}}))).into_response()
  }else if !header_matches(&headers,DEPLOYMENT,&s.id.deployment_id)||!header_matches(&headers,GENERATION,&s.id.generation){
  (StatusCode::CONFLICT,Json(json!({"error":{"code":"reset_required","message":"Dataset identity changed or is missing. Stop synchronization and reconcile before retrying."},"dataset":s.id}))).into_response()
  }else{next.run(req).await}

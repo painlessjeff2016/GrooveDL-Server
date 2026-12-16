@@ -15,20 +15,23 @@ struct Push { changes:Vec<Mutation> }
 #[derive(FromRow)]
 struct Record { profile_key:String,kind:String,metadata:String,deleted:bool,revision:i64 }
 #[derive(Serialize)]
-struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64 }
+struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64,#[serde(skip_serializing_if="Option::is_none")] quarantined:Option<bool> }
 impl Record {
     fn wire(self)->Result<Wire,StatusCode>{
-        Ok(Wire{key:self.profile_key,kind:self.kind,metadata:serde_json::from_str(&self.metadata).map_err(internal)?,deleted:self.deleted,revision:self.revision})
+        let md:Value=serde_json::from_str(&self.metadata).map_err(internal)?;
+        let quarantined=!self.deleted&&crate::taste::sensitive(&md);
+        Ok(Wire{key:self.profile_key,kind:self.kind,metadata:if self.deleted{json!({})}else if quarantined{Value::Null}else{md},deleted:self.deleted,revision:self.revision,quarantined:quarantined.then_some(true)})
     }
 }
 fn validate(m:&Mutation)->Result<(),StatusCode>{
+    if crate::taste::sensitive(&m.metadata){return Err(StatusCode::BAD_REQUEST);}
     if m.key.is_empty() || m.key.len()>256 || !m.key.bytes().all(|b|b.is_ascii_alphanumeric()||b":._-".contains(&b))
       || !matches!(m.kind.as_str(),"profile"|"selection") || m.base_revision<0 || !m.metadata.is_object() || m.metadata.to_string().len()>32768 {
         return Err(StatusCode::BAD_REQUEST);
     }
     if m.kind=="selection" {
         if m.key!="active" || m.deleted || !m.metadata.get("profile_key").is_some_and(|v|v.is_null()||v.as_str().is_some_and(|s|!s.is_empty()&&s.len()<=256)) {return Err(StatusCode::BAD_REQUEST);}
-    } else if m.key=="active" || (!m.deleted && !m.metadata.get("name").and_then(Value::as_str).is_some_and(|s|!s.trim().is_empty()&&s.len()<=256)) {return Err(StatusCode::BAD_REQUEST);}
+    } else if m.key=="active" || (!m.deleted && m.metadata.get("schema_version").is_none() && !m.metadata.get("name").and_then(Value::as_str).is_some_and(|s|!s.trim().is_empty()&&s.len()<=256)) {return Err(StatusCode::BAD_REQUEST);}
     
     Ok(())
 }
@@ -68,13 +71,18 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         let metadata=if m.deleted {json!({})}else{m.metadata};
         if let Some(r)=current.as_ref(){
             let old:Value=serde_json::from_str(&r.metadata).map_err(internal)?;
-            if r.kind==m.kind && r.deleted==m.deleted && old==metadata{
+            if !crate::taste::sensitive(&old) && r.kind==m.kind && r.deleted==m.deleted && crate::taste::equal(&old,&metadata){
                 results.push(json!({"key":m.key,"status":"unchanged","revision":revision}));continue;
             }
         }
         if revision!=m.base_revision || current.as_ref().is_some_and(|r|r.kind!=m.kind) || (current.is_none()&&m.deleted){
             let wire=current.map(Record::wire).transpose()?;
             results.push(json!({"key":m.key,"status":"conflict","current":wire}));continue;
+        }
+        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|serde_json::from_str(&r.metadata)).transpose().map_err(internal)?;
+        if old.as_ref().is_some_and(crate::taste::sensitive){return Err(StatusCode::BAD_REQUEST);}
+        if m.kind=="profile" && !m.deleted {
+            if !crate::taste::accept_profile(old.as_ref(),&metadata){return Err(StatusCode::BAD_REQUEST);}
         }
         if m.kind=="selection" {
             if let Some(target)=metadata["profile_key"].as_str(){
@@ -92,9 +100,11 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         if m.kind=="profile" && m.deleted {
             let selected=sqlx::query_as::<_,Record>("SELECT profile_key,kind,metadata,deleted,revision FROM profiles WHERE user_id=? AND profile_key='active'").bind(&user).fetch_optional(&mut *tx).await.map_err(internal)?;
             if let Some(s)=selected {
-                let value:Value=serde_json::from_str(&s.metadata).map_err(internal)?;
+                let mut value:Value=serde_json::from_str(&s.metadata).map_err(internal)?;
                 if value["profile_key"].as_str()==Some(m.key.as_str()){
-                    let cleared=json!({"profile_key":null}).to_string();
+                    if crate::taste::sensitive(&value){return Err(StatusCode::BAD_REQUEST);}
+                    value["profile_key"]=Value::Null;
+                    let cleared=value.to_string();
                     let rev=sqlx::query("INSERT INTO profile_changes(user_id,profile_key,kind,metadata,deleted) VALUES(?,'active','selection',?,0)").bind(&user).bind(&cleared).execute(&mut *tx).await.map_err(internal)?.last_insert_rowid();
                     sqlx::query("UPDATE profiles SET metadata=?,revision=? WHERE user_id=? AND profile_key='active'").bind(cleared).bind(rev).bind(&user).execute(&mut *tx).await.map_err(internal)?;
                 }

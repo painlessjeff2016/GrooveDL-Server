@@ -15,13 +15,16 @@ struct Push { changes:Vec<Mutation> }
 #[derive(FromRow)]
 struct Record { library_key:String,kind:String,metadata:String,deleted:bool,revision:i64 }
 #[derive(Serialize)]
-struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64 }
+struct Wire { key:String,kind:String,metadata:Value,deleted:bool,revision:i64,#[serde(skip_serializing_if="Option::is_none")] quarantined:Option<bool> }
 impl Record {
     fn wire(self)->Result<Wire,StatusCode>{
-        Ok(Wire{key:self.library_key,kind:self.kind,metadata:serde_json::from_str(&self.metadata).map_err(internal)?,deleted:self.deleted,revision:self.revision})
+        let md:Value=serde_json::from_str(&self.metadata).map_err(internal)?;
+        let quarantined=!self.deleted&&crate::taste::sensitive(&md);
+        Ok(Wire{key:self.library_key,kind:self.kind,metadata:if self.deleted{json!({})}else if quarantined{Value::Null}else{md},deleted:self.deleted,revision:self.revision,quarantined:quarantined.then_some(true)})
     }
 }
 fn validate(m:&Mutation)->Result<(),StatusCode>{
+    if crate::taste::sensitive(&m.metadata){return Err(StatusCode::BAD_REQUEST);}
     if m.key.is_empty() || m.key.len()>256 || !m.key.bytes().all(|b|b.is_ascii_alphanumeric()||b":._-".contains(&b))
       || !matches!(m.kind.as_str(),"playlist"|"preferences") || m.base_revision<0 || !m.metadata.is_object() || m.metadata.to_string().len()>8*1024*1024 {
         return Err(StatusCode::BAD_REQUEST);
@@ -77,13 +80,18 @@ async fn push(State(db):State<SqlitePool>,headers:HeaderMap,Json(p):Json<Push>)-
         let metadata=if m.deleted {json!({})}else{m.metadata};
         if let Some(r)=current.as_ref(){
             let old:Value=serde_json::from_str(&r.metadata).map_err(internal)?;
-            if r.kind==m.kind && r.deleted==m.deleted && old==metadata{
+            if !crate::taste::sensitive(&old) && r.kind==m.kind && r.deleted==m.deleted && crate::taste::equal(&old,&metadata){
                 results.push(json!({"key":m.key,"status":"unchanged","revision":revision}));continue;
             }
         }
         if revision!=m.base_revision || current.as_ref().is_some_and(|r|r.kind!=m.kind) || (current.is_none()&&m.deleted){
             let wire=current.map(Record::wire).transpose()?;
             results.push(json!({"key":m.key,"status":"conflict","current":wire}));continue;
+        }
+        let old:Option<Value>=current.as_ref().filter(|r|!r.deleted).map(|r|serde_json::from_str(&r.metadata)).transpose().map_err(internal)?;
+        if old.as_ref().is_some_and(crate::taste::sensitive){return Err(StatusCode::BAD_REQUEST);}
+        if m.kind=="preferences" && !m.deleted {
+            if !crate::taste::accept_preferences(old.as_ref(),&metadata){return Err(StatusCode::BAD_REQUEST);}
         }
         let encoded=metadata.to_string();
         let result=sqlx::query("INSERT INTO library_changes(user_id,library_key,kind,metadata,deleted) VALUES(?,?,?,?,?)").bind(&user).bind(&m.key).bind(&m.kind).bind(&encoded).bind(m.deleted).execute(&mut *tx).await.map_err(internal)?;

@@ -65,7 +65,7 @@ async fn local_lookup(State(db):State<SqlitePool>,headers:HeaderMap,Json(input):
  let mut items=HashMap::new();
  for (key,raw) in rows{
   let value:Value=serde_json::from_str(&raw).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
-  if value["metadata_resolved"]!=false{items.insert(key.trim_start_matches("youtube:").to_owned(),value);}
+  if !crate::taste::sensitive(&value)&&value["metadata_resolved"]!=false{items.insert(key.trim_start_matches("youtube:").to_owned(),value);}
  }
  Ok(Json(json!({"items":items})))
 }

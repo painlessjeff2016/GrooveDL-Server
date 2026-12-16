@@ -50,7 +50,7 @@ async fn resolve(State(db):State<SqlitePool>,headers:HeaderMap,Json(input):Json<
   let row:Option<(String,i64)>=sqlx::query_as("SELECT metadata,expires_at FROM music_metadata_cache WHERE user_id=? AND video_id=? AND expires_at>unixepoch()").bind(&user).bind(&id).fetch_optional(&db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
   if let Some((raw,_))=row{
    let value:Value=serde_json::from_str(&raw).map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
-   if value.is_object(){items.insert(id,value);cached+=1;}else{deferred+=1;}
+   if value.is_object()&&!crate::taste::sensitive(&value){items.insert(id,value);cached+=1;}else{deferred+=1;}
    continue;
   }
   tokio::time::sleep(Duration::from_millis(1100)).await;
