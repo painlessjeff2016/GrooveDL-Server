@@ -43,7 +43,17 @@ async fn recovery(State(db):State<SqlitePool>,headers:HeaderMap)->Result<Json<se
  if !header_matches(&headers,ACCOUNT,&user){return Err(StatusCode::CONFLICT);}
  Ok(Json(json!({"account_id":user})))
 }
-pub fn recovery_routes()->Router<SqlitePool>{Router::new().route("/api/v1/dataset/recovery",get(recovery))}
+// Recovery is deliberately independent of the dataset guard during reset. Its
+// cache policy must still cover authentication failures and method fallbacks.
+async fn recovery_no_store(req:Request,next:Next)->Response {
+ let mut response=next.run(req).await;
+ response.headers_mut().insert(header::CACHE_CONTROL,HeaderValue::from_static("no-store"));
+ response
+}
+pub fn recovery_routes()->Router<SqlitePool>{Router::new().route("/api/v1/dataset/recovery",get(recovery)).route_layer(axum::middleware::from_fn(recovery_no_store))}
+#[cfg(test)]
+#[path="dataset_tests.rs"]
+mod tests;
 #[derive(Clone)]
 struct Guard{db:SqlitePool,id:Dataset}
 fn header_matches(headers:&HeaderMap,name:&str,value:&str)->bool{

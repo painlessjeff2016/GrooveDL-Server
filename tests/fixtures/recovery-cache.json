@@ -1,0 +1,552 @@
+{
+  "path": "/api/v1/dataset/recovery",
+  "accepted_server_pin": "24ba7894049c2684775121bd0989be40372f3b49",
+  "cache_control": "no-store",
+  "cases": [
+    {
+      "name": "bearer owner",
+      "method": "GET",
+      "status": 200,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "opaque other account owner",
+      "method": "GET",
+      "status": 200,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 2222222222222222222222222222222222222222222222222222222222222222"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_other"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "browser owner",
+      "method": "GET",
+      "status": 200,
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=3333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "same-origin"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "no credentials precede assertion",
+      "method": "GET",
+      "status": 401,
+      "headers": [],
+      "database_unavailable": false
+    },
+    {
+      "name": "bad bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer bad"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "unknown bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 6666666666666666666666666666666666666666666666666666666666666666"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "revoked bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 4444444444444444444444444444444444444444444444444444444444444444"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "expired bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 5555555555555555555555555555555555555555555555555555555555555555"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "duplicate bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ],
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "mixed cookie bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ],
+        [
+          "Cookie",
+          "groovedl_session=3333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "browser token as bearer",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 3333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "app token as browser",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "cookie without browser assertion",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=3333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "cross site cookie",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=3333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "cross-site"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "missing account assertion",
+      "method": "GET",
+      "status": 409,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "wrong account",
+      "method": "GET",
+      "status": 409,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_other"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "duplicate account assertion",
+      "method": "GET",
+      "status": 409,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "browser wrong account",
+      "method": "GET",
+      "status": 409,
+      "headers": [
+        [
+          "Cookie",
+          "groovedl_session=3333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        [
+          "X-GrooveDL-Web",
+          "1"
+        ],
+        [
+          "Sec-Fetch-Site",
+          "same-origin"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_other"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "bearer ignores browser cache validator",
+      "method": "GET",
+      "status": 200,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ],
+        [
+          "If-None-Match",
+          "*"
+        ],
+        [
+          "If-Modified-Since",
+          "Wed, 31 Dec 2099 23:59:59 GMT"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "bad credentials never receive cached owner",
+      "method": "GET",
+      "status": 401,
+      "headers": [
+        [
+          "If-None-Match",
+          "*"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "wrong account never receives cached owner",
+      "method": "GET",
+      "status": 409,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_other"
+        ],
+        [
+          "If-None-Match",
+          "*"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "head 200",
+      "method": "HEAD",
+      "status": 200,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "head 401",
+      "method": "HEAD",
+      "status": 401,
+      "headers": [],
+      "database_unavailable": false
+    },
+    {
+      "name": "head 409",
+      "method": "HEAD",
+      "status": 409,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "method fallback POST",
+      "method": "POST",
+      "status": 405,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "method fallback PUT",
+      "method": "PUT",
+      "status": 405,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "method fallback PATCH",
+      "method": "PATCH",
+      "status": 405,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "method fallback DELETE",
+      "method": "DELETE",
+      "status": 405,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "method fallback OPTIONS",
+      "method": "OPTIONS",
+      "status": 405,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": false
+    },
+    {
+      "name": "storage failure",
+      "method": "GET",
+      "status": 500,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": true
+    },
+    {
+      "name": "storage failure precedes wrong assertion",
+      "method": "GET",
+      "status": 500,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "wrong"
+        ]
+      ],
+      "database_unavailable": true
+    },
+    {
+      "name": "head storage failure",
+      "method": "HEAD",
+      "status": 500,
+      "headers": [
+        [
+          "Authorization",
+          "Bearer 1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        [
+          "X-GrooveDL-Account",
+          "G_recovery_owner"
+        ]
+      ],
+      "database_unavailable": true
+    },
+    {
+      "name": "missing credentials still first on failed storage",
+      "method": "GET",
+      "status": 401,
+      "headers": [],
+      "database_unavailable": true
+    }
+  ]
+}

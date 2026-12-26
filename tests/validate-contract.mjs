@@ -11,6 +11,15 @@ ajv.addSchema(document);
 const resolve=s=>JSON.parse(JSON.stringify(s).replaceAll('"#/components/schemas/','"https://groovedl.invalid/contract#/components/schemas/'));
 const schema=(p,m='post',request=true)=>request?spec.paths[p][m].requestBody.content['application/json'].schema:spec.paths[p][m].responses['200'].content['application/json'].schema;
 function check(s,v,expected=true){const validate=ajv.compile(resolve(s));assert.equal(validate(v),expected,JSON.stringify(validate.errors));}
+const recoveryFixture=read('tests/fixtures/recovery-cache.json');
+assert.equal(new Set(recoveryFixture.cases.map(c=>c.name)).size,recoveryFixture.cases.length);
+for(const status of [200,401,409,500,405]){
+ const response=spec.paths[recoveryFixture.path].get.responses[String(status)];
+ assert.equal(response.headers['Cache-Control'].required,true);
+ check(response.headers['Cache-Control'].schema,'no-store');
+ for(const bad of ['', 'public, max-age=60', 'private', 'no-cache'])check(response.headers['Cache-Control'].schema,bad,false);
+ assert(recoveryFixture.cases.some(c=>c.status===status));
+}
 const fav='/api/v1/favourites',prof='/api/v1/profiles',lib='/api/v1/library',song='/api/v1/songs',cap='/api/v1/capabilities';
 const push=(p,v,expected=true)=>check(schema(p+'/sync'),{changes:[v]},expected);
 check(schema(fav+'/sync'),fixture.create);
@@ -95,6 +104,16 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  const authEndpoints=read('tests/fixtures/auth-security-v2.json').endpoints;
  for(const c of captures){
   const path=c.path.split('?')[0].replace(/^\/api\/v1\/devices\/(?!inactive$|revoke-others$).+$/,'/api/v1/devices/{id}');
+  if(c.recovery_capture){
+   assert.equal(path,'/api/v1/dataset/recovery');
+   assert.deepEqual(c.cache_control,['no-store']);
+   const response=spec.paths[path][c.method==='HEAD'?'head':'get'].responses[String(c.status)];
+   assert(response?.headers?.['Cache-Control']?.required);
+   check(response.headers['Cache-Control'].schema,c.cache_control[0]);
+   if(c.method==='HEAD'||c.status!==200){assert.equal(c.raw,'');if(c.method==='HEAD'&&c.status===200)assert.match(c.content_type,/^application\/json(?:;|$)/i);else assert.equal(c.content_type,null);}
+   else{assert.match(c.content_type,/^application\/json(?:;|$)/i);check(response.content['application/json'].schema,JSON.parse(c.raw));}
+   continue;
+  }
   if(!spec.paths[path]?.[c.method.toLowerCase()])continue;
   const isSync=[fav,prof,lib,song,'/api/v1/media/mappings','/api/v1/history','/api/v1/taste/sanitize','/api/v1/export'].some(p=>path===p||path.startsWith(p+'/'));
   const authEndpoint=authEndpoints.find(e=>e.path===path&&e.method===c.method);
@@ -132,6 +151,9 @@ if(process.env.GROOVEDL_CONTRACT_CAPTURE){
  for(const [p,ops] of guardPaths)for(const method of Object.keys(ops)){const key=method.toUpperCase()+' '+p;const statuses=guardCovered.get(key);assert(statuses,key);for(const code of [200,401,409])assert(statuses.has(code),key+' '+code);assert(statuses.has(400)||statuses.has(422),key+' handler error');}
  for(const [key,codes] of [['POST /api/v1/taste/sanitize',[200,400,401,404,409,413,415,422,500]],['GET /api/v1/export',[200,401,409]]]){const statuses=guardCovered.get(key);assert(statuses,key);for(const code of codes)assert(statuses.has(code),key+' '+code);}
  for(const e of authEndpoints)for(const code of [200,...e.errors.filter(x=>x!==500)])assert(authCovered.has(e.method+' '+e.path+' '+code),'Missing actual auth capture: '+e.method+' '+e.path+' '+code);
+ const recovery=captures.filter(c=>c.recovery_capture);
+ for(const c of read('tests/fixtures/recovery-cache.json').cases)assert(recovery.some(r=>r.name===c.name&&r.method===c.method&&r.status===c.status),'Missing actual recovery capture: '+c.name);
+ console.log('Actual recovery cache/status captures: '+recovery.length);
  console.log('Auth HTTP response/header captures: '+authCovered.size+' route/status combinations');
  console.log('Production guard header validation: '+guardCovered.size+' routes');
  console.log('Actual HTTP response schemas validated: '+covered.size+' routes; '+errorCovered.size+' error route/status combinations');

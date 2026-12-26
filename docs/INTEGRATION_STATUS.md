@@ -13,3 +13,5 @@ No issue is closed merely by documenting it. Update this file and issue comments
 Hardening.4: no production sync logic changes. Sync response cap and structured resource errors implemented and independently verified in hardening.3; automated error schema coverage now added. Auth errors/lifecycle, client crash recovery and other integration gates remain open.
 
 Alpha.6 review 464892d: 45 Rust tests and opaque-ID correction verified; four overflow fixtures and three registration capture gaps corrected in follow-up. Exact-commit schema, Rust capture and Docker CI plus independent review remain required.
+
+Phase G candidate: route-scoped recovery no-store correction, actual HTTP status/header capture matrix and regression tests prepared separately from accepted pin 24ba789. Awaiting exact-commit CI, staging evidence and independent review. No runtime pin adoption, deployment or readiness change.
