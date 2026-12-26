@@ -31,8 +31,23 @@ def main():
  provenance['image_id']=iid.read_text().strip();provenance['build']=json.loads((context/'provenance.json').read_text())
  browser=(android/'tools/phase_g/browser/rehearsal.mjs').read_text()
  need(browser==run(['git','-C',android,'show',ANDROID+':tools/phase_g/browser/rehearsal.mjs'])+'\n')
+ # Playwright request routing disables HTTP cache. Use a local CONNECT-only
+ # allowlist proxy instead, leaving browser caching operational and TLS opaque.
+ old="await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(cfg.origin+'/'))return route.continue();external++;return route.abort();});"
+ need(browser.count(old)==1)
+ browser=browser.replace(old,"context.on('request',request=>{if(!request.url().startsWith(cfg.origin+'/'))external++;});")
+ old="'network.proxy.type':0"
+ need(browser.count(old)==1)
+ browser=browser.replace(old,"'network.proxy.type':1,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':cfg.proxy_port,'network.proxy.http':'127.0.0.1','network.proxy.http_port':cfg.proxy_port,'network.proxy.no_proxies_on':'','network.proxy.allow_hijacking_localhost':true,'browser.cache.disk.enable':true,'browser.cache.memory.enable':true,'network.http.use-cache':true")
  marker=" await open(page);await login(page,cfg.users.A);await favourite(page,'G browser A');"
  extra="""
+ const positiveBefore=(await control('cache-positive-count')).count;
+ for(let i=0;i<2;i++){
+  const body=await page.evaluate(async nonce=>{const r=await fetch('/_g/cache-positive',{cache:'default',headers:{'X-G-Pilot-Nonce':nonce}});return r.text();},cfg.nonce);
+  need(body==='G_SYNTHETIC_CACHE_CONTROL');
+ }
+ need((await control('cache-positive-count')).count===positiveBefore+1);
+ result.cases.cacheable_control_proves_browser_cache_enabled='PASS';
  const cacheBefore=(await control('recovery-count')).count;
  for(let i=0;i<2;i++){
   const response=await page.evaluate(async account=>{const r=await fetch('/api/v1/dataset/recovery',{cache:'default',headers:{'X-GrooveDL-Web':'1','X-GrooveDL-Account':account}});return {status:r.status,cache:r.headers.get('Cache-Control'),body:await r.text()};},cfg.users.A.user_id);
@@ -50,8 +65,51 @@ def main():
  need(browser.count(marker)==1);browser=browser.replace(marker,extra+marker)
  browser_file=root/'browser_candidate.mjs';browser_file.write_text(browser);provenance['adapter_overlays']['browser_sha256']=hashlib.sha256(browser.encode()).hexdigest()
  stage=overlay('staging.py')
+ stage=stage.replace("'-subj','/CN=G local browser fixture only'])","'-subj','/CN=G local browser fixture only','-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign','-addext','subjectKeyIdentifier=hash'])")
+ stage=stage.replace('subjectAltName=DNS:localhost\\nextendedKeyUsage=serverAuth\\n','subjectAltName=DNS:localhost\\nbasicConstraints=critical,CA:FALSE\\nkeyUsage=critical,digitalSignature,keyEncipherment\\nextendedKeyUsage=serverAuth\\nsubjectKeyIdentifier=hash\\nauthorityKeyIdentifier=keyid,issuer\\n')
+ stage=stage.replace("  if action=='hold':","  if action=='cache-positive-count':return {'count':self.checks.get('cache_positive_backend_requests',0)}\n  if action=='hold':")
  stage=stage.replace("  if action=='hold':","  if action=='recovery-count':return {'count':sum(v for (m,p,s),v in self.inventory.items() if m=='GET' and p=='/api/v1/dataset/recovery')}\n  if action=='hold':")
  stage=stage.replace(' def do_GET(self):self.exchange()', ' def do_GET(self):self.exchange()\n def do_HEAD(self):self.exchange()\n def do_OPTIONS(self):self.exchange()')
+ old="  if path.startswith('/_g/'):"
+ need(stage.count(old)==1)
+ stage=stage.replace(old,"""  if path=='/_g/cache-positive' and self.command=='GET' and self.headers.get('X-G-Pilot-Nonce')==stage.nonce:
+   with stage.lock:stage.checks['cache_positive_backend_requests']=stage.checks.get('cache_positive_backend_requests',0)+1
+   self.reply(200,b'G_SYNTHETIC_CACHE_CONTROL',[('Cache-Control','public, max-age=3600'),('Content-Type','text/plain')]);return
+"""+old)
+ # The proxy only opens a socket to this run's local HTTPS endpoint; it cannot
+ # contact an external origin and never decrypts or changes application headers.
+ marker="def main():"
+ tunnel="""import socketserver,select
+class CacheTunnel(socketserver.StreamRequestHandler):
+ def handle(self):
+  line=self.rfile.readline(4097)
+  for _ in range(64):
+   header=self.rfile.readline(4097)
+   if header in [b'\\r\\n',b'\\n',b'']:break
+  else:return
+  expected=('CONNECT localhost:'+str(self.server.target_port)+' HTTP/1.1').encode()
+  if line.strip()!=expected:
+   self.server.denied+=1;self.connection.sendall(b'HTTP/1.1 403 Forbidden\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n');return
+  with socket.create_connection(('127.0.0.1',self.server.target_port),timeout=10) as upstream:
+   self.server.allowed+=1;self.connection.sendall(b'HTTP/1.1 200 Connection Established\\r\\n\\r\\n')
+   while True:
+    ready,_,_=select.select([self.connection,upstream],[],[],30)
+    if not ready:return
+    for source in ready:
+     data=source.recv(65536)
+     if not data:return
+     (upstream if source is self.connection else self.connection).sendall(data)
+class CacheTunnelServer(socketserver.ThreadingTCPServer):
+ daemon_threads=True
+ def handle_error(self,*args):pass
+"""
+ need(stage.count(marker)==1);stage=stage.replace(marker,tunnel+marker)
+ stage=stage.replace("server=None;receipt=","server=None;tunnel=None;receipt=")
+ marker="  origin='https://localhost:'+str(server.server_port)"
+ need(stage.count(marker)==1)
+ stage=stage.replace(marker,marker+"\n  tunnel=CacheTunnelServer(('127.0.0.1',0),CacheTunnel);tunnel.target_port=server.server_port;tunnel.allowed=0;tunnel.denied=0;threading.Thread(target=tunnel.serve_forever,daemon=True).start()\n  c=http.client.HTTPConnection('127.0.0.1',tunnel.server_address[1],timeout=10);c.request('CONNECT','outside.invalid:443');r=c.getresponse();need(r.status==403 and r.read()==b'');c.close();stage.checks['tunnel_forbidden_destination_rejected']='PASS'")
+ stage=stage.replace("need(result.returncode==0);receipt['browser']", "need(result.returncode==0 and tunnel.allowed>0);stage.checks['cache_test_private_tls_tunnels']=tunnel.allowed;stage.checks['blocked_external_tunnels']=tunnel.denied;receipt['browser']")
+ stage=stage.replace('  if server:server.shutdown();server.server_close()', '  if tunnel:tunnel.shutdown();tunnel.server_close()\n  if server:server.shutdown();server.server_close()')
  start=stage.index("   if cache!=['no-store']:");end=stage.index("   need(b'SYNTHETIC_PRIVATE_SENTINEL'",start)
  # Assert backend policy. Never insert/repair Cache-Control in proxy output.
  stage=stage[:start]+"   need(cache==['no-store']);stage.checks['all_api_no_store']='PASS'\n"+stage[end:]
@@ -83,6 +141,7 @@ def main():
   stage.checks['recovery_https_header_status_matrix']=recovery_matrix
 '''
  stage=stage.replace(marker,probe+marker)
+ stage=stage.replace("cfg={'origin':origin,","cfg={'proxy_port':tunnel.server_address[1],'origin':origin,")
  stage=stage.replace("receipt={'server_commit':PIN,", "receipt={'candidate_only':True,'candidate_adopted':False,'accepted_server_pin':'"+BASE+"','server_commit':PIN,")
  stage=stage.replace("else 'PASS_LOCAL_REHEARSAL_ONLY'", "else 'PASS_CANDIDATE_LOCAL_REHEARSAL_ONLY'")
  stage=stage.replace("ROOT/'tools/phase_g/browser/rehearsal.mjs'",'Path('+repr(str(browser_file))+')')
