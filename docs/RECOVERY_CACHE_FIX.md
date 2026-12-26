@@ -1,4 +1,6 @@
-# Phase G recovery cache correction candidate
+# Phase G recovery cache correction candidate (historical evidence)
+
+**Adoption update:** the exact candidate was independently accepted in [review 8092299981](https://github.com/painlessjeff2016/GrooveDL-Server/issues/1#issuecomment-8092299981) and adopted for isolated Phase G by Android commit [`9230cfb`](https://github.com/painlessjeff2016/groovedl-mobile/commit/9230cfb7259131444be6edd97ca36de41dbd309c). The text below preserves the original pre-adoption instructions/evidence. For new runs use the normal tracked Android Phase G staging harness against immutable server `fe5ed58d7b0b38e69e45e6a6bfd42eaeb43c11bb`; do not rerun this historical candidate adapter to infer normal staging acceptance. Staging and physical/real-data gates remain separate.
 
 Accepted server pin remains `24ba7894049c2684775121bd0989be40372f3b49`.
 This branch is a separately reviewed candidate, not pin adoption or deployment.

@@ -15,3 +15,8 @@ Hardening.4: no production sync logic changes. Sync response cap and structured 
 Alpha.6 review 464892d: 45 Rust tests and opaque-ID correction verified; four overflow fixtures and three registration capture gaps corrected in follow-up. Exact-commit schema, Rust capture and Docker CI plus independent review remain required.
 
 Phase G candidate: route-scoped recovery no-store correction, actual HTTP status/header capture matrix and regression tests prepared separately from accepted pin 24ba789. Awaiting exact-commit CI, staging evidence and independent review. No runtime pin adoption, deployment or readiness change.
+
+
+## Phase G accepted pin adoption (isolated only)
+
+Independent [review 8092299981](https://github.com/painlessjeff2016/GrooveDL-Server/issues/1#issuecomment-8092299981) accepted the exact runtime/evidence candidate `fe5ed58d7b0b38e69e45e6a6bfd42eaeb43c11bb` for controlled adoption. The Android Phase G branch adopts that exact server SHA at [`9230cfb`](https://github.com/painlessjeff2016/groovedl-mobile/commit/9230cfb7259131444be6edd97ca36de41dbd309c), integrates the active-cache checks into its normal staging source, and retains historical A–F fixture/capture provenance at 24ba789. The immutable runtime pin is `fe5ed58d7b0b38e69e45e6a6bfd42eaeb43c11bb`, not the head of this documentation-only follow-up. Existing version, contract, dependencies, readiness and resource gates are unchanged. Candidate-only receipts remain historical; normal accepted-pin staging and affected regression results must be independently reviewed before moving to physical plan approval. No installed-host access, deployment, main merge, release, physical installation, real data or live sync is authorized.
